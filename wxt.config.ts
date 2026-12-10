@@ -10,6 +10,8 @@ export default defineConfig({
     description: '__MSG_extDescription__',
     default_locale: 'en',
     permissions: ['storage'],
+    // Same origin as the content scripts; declared so Firefox can re-request it from the popup.
+    host_permissions: ['*://www.youtube.com/*'],
     icons: { 16: 'icons/16.png', 32: 'icons/32.png', 48: 'icons/48.png', 128: 'icons/128.png' },
     action: { default_title: 'Better YT Playlists' },
     ...(browser === 'firefox'
