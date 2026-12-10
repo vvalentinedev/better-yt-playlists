@@ -21,3 +21,26 @@
 btyp-host {
   display: block;
 }
+[data-btyp-tile] {
+  position: relative !important;
+}
+btyp-host[data-btyp='tile-btn'] {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 3;
+  opacity: 0;
+  transition: opacity 0.1s;
+}
+[data-btyp-tile]:hover > btyp-host[data-btyp='tile-btn'],
+btyp-host[data-btyp='tile-btn']:focus-within {
+  opacity: 1;
+}
+@media (hover: none) {
+  btyp-host[data-btyp='tile-btn'] {
+    opacity: 1;
+  }
+}
+btyp-host[data-btyp='playlists-page'] {
+  margin: 8px 0 0;
+}
