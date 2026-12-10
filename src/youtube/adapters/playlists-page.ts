@@ -13,6 +13,7 @@ import { getStore } from '../../ui/app-state';
 import { TileButton } from '../../ui/components/TileButton';
 import { createShadowHost, removeHosts, type Mounted } from '../../ui/mount';
 import { FolderShelf } from '../../ui/pages/FolderShelf';
+import { FolderView } from '../../ui/pages/FolderView';
 import pageCss from '../../ui/styles/page.css?inline';
 import type { Route } from '../navigation';
 import * as S from '../selectors';
@@ -175,8 +176,8 @@ export class PlaylistsPageAdapter implements Adapter {
     }
   }
 
-  protected renderPage(_folderId: string | null) {
-    return h(FolderShelf, {});
+  protected renderPage(folderId: string | null) {
+    return folderId ? h(FolderView, { folderId, key: folderId }) : h(FolderShelf, {});
   }
 
   private ensureTileButton(t: Tile) {
