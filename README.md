@@ -6,6 +6,27 @@ single videos and other folders (up to 8 levels deep). Everything is stored loca
 
 See [PLAN.md](PLAN.md) for the architecture and roadmap.
 
+## Status: working prototype
+
+Roadmap phases 0–6 are implemented (see the ticked items in PLAN.md §8). It has been unit-tested
+against simplified markup fixtures, **but not yet verified on live YouTube**, so expect some selector
+fixes on first run.
+
+### Trying it out
+
+1. `npm install && npm run build`, then load `.output/chrome-mv3` (see below).
+2. Open <https://www.youtube.com/feed/playlists> while signed in. A **Folders** shelf appears above
+   your playlists. Create a folder, then hover a playlist tile and click its folder chip to file it.
+3. Click a folder to open it (`#btyp-folder=…`): breadcrumbs, subfolders, playlists and videos,
+   plus **Edit**, **Add playlists** and **New subfolder**.
+4. On any video, click **Save**. The "Save video to…" dialog now groups playlists under your
+   folders. The checkbox on a folder row saves the video directly into that folder, and
+   **New folder** at the bottom creates a folder (and saves the video there).
+5. If something doesn't show up, enable *Debug logging* in the extension's settings and look for
+   `[btyp]` lines in the page console.
+
+Where YouTube's markup is concerned, all selectors live in `src/youtube/selectors.ts`.
+
 ## Development
 
 Requirements: Node 20+.

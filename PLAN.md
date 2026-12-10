@@ -91,7 +91,7 @@ YouTube changes its markup often. The save dialog alone has moved from `ytd-add-
 
 ### 3.3 Knowing which video the Save dialog is for
 Saving a video directly into a folder means we need its **video ID** and some display metadata. The Save dialog can open from many places, so we resolve the video by context, in this order:
-1. **The dialog's own data**, read through the bridge (the most reliable, when available).
+1. **The dialog's own data**: the bridge sees the `playlist/get_add_to_playlist` request (its `videoIds`) and response (playlist IDs, titles, saved state) that YouTube makes when the dialog opens. This is the most reliable source.
 2. **The last "⋮"/Save button the user clicked:** we record which video tile, Short or watch page it belongs to (capture-phase click listener, link `href` → `v=` / `/shorts/<id>`).
 3. **The current watch or Shorts page** (`ytInitialPlayerResponse.videoDetails` through the bridge, or the URL).
 
@@ -272,7 +272,7 @@ interface Settings {
   - Playlists: `assignPlaylist(playlistId, folderId | null)`, `reorderPlaylists`
   - Videos: `addVideo(folderId, videoId, meta)`, `removeVideo`, `moveVideo`, `copyVideo`, `reorderVideos`, `foldersContainingVideo(videoId)`
   - Queries: `getPath(folderId)` (breadcrumbs), `getSubtree`, `countsFor(folderId)`
-- Every mutation returns an **inverse operation** so the UI can offer undo (delete, move, remove).
+- Every mutation returns an **undo** function that restores the slices it changed (a snapshot), so the UI can offer undo (delete, move, remove).
 - Subscribes to `storage.onChanged` so every tab and the popup stay in sync.
 - **Migrations:** a `migrations/` folder keyed by `schemaVersion`. It runs on load and on `runtime.onInstalled` (update), with unit tests for each step.
 - **Export/Import:** one JSON file holding all keys and `schemaVersion`, from the options page. *Replace* or *Merge* (merge matches folders by ID, unions video membership, and re-runs the repair pass). This matters a lot because the data is local-only.
@@ -357,61 +357,63 @@ better-yt-playlists/
 Each phase ends with something usable that has been tested in **both** browsers.
 
 ### Phase 0: Scaffolding
-- [ ] Initialize WXT + TypeScript + Preact. Set up ESLint/Prettier.
-- [ ] `wxt.config.ts` with the manifest, Firefox `gecko.id`, minimum versions and icons.
-- [ ] Scripts: `dev`, `dev:firefox`, `build`, `build:firefox`, `zip`, `zip:firefox`, `test`, `lint`.
-- [ ] A "hello" content script that runs on YouTube in Chrome and Firefox.
-- [ ] `git init`, README with how to load the unpacked extension in each browser.
+- [x] Initialize WXT + TypeScript + Preact.
+- [ ] Set up ESLint/Prettier and a `lint` script (not done yet).
+- [x] `wxt.config.ts` with the manifest, Firefox `gecko.id`, minimum versions and icons.
+- [x] Scripts: `dev`, `dev:firefox`, `build`, `build:firefox`, `zip`, `zip:firefox`, `test`, `typecheck`.
+- [x] A "hello" content script that runs on YouTube in Chrome and Firefox.
+- [x] `git init`, README with how to load the unpacked extension in each browser.
 
 ### Phase 1: Data core
-- [ ] `model.ts`, multi-key storage layout, `FolderStore` with cache, debounced per-key persistence and `onChanged` sync.
-- [ ] `tree.ts`: create/move/reorder/delete (both delete modes), cycle and depth checks, `getPath`, repair pass.
-- [ ] `videos.ts`: add/remove/move/copy videos, many-folders membership, metadata GC.
-- [ ] Undo (inverse operations) for destructive mutations.
-- [ ] Migration framework (v1 baseline).
-- [ ] Unit tests: every tree invariant, the "one folder per playlist" rule, video membership/GC, ordering, both delete modes, import (replace/merge) + repair of corrupted data.
+- [x] `model.ts`, multi-key storage layout, `FolderStore` with cache, per-key persistence (writes are queued, not debounced) and `onChanged` sync.
+- [x] `tree.ts`: create/move/reorder/delete (both delete modes), cycle and depth checks, `getPath`, repair pass.
+- [x] Videos: add/remove/move/copy, many-folders membership, metadata GC (in `tree.ts` + `store.ts`, no separate `videos.ts`).
+- [x] Undo for every mutation (restores a snapshot of the changed slices).
+- [x] Migration framework (v1 baseline).
+- [x] Unit tests: every tree invariant, the "one folder per playlist" rule, video membership/GC, ordering, both delete modes, import (replace/merge) + repair of corrupted data.
 
 ### Phase 2: YouTube integration foundation
-- [ ] SPA navigation router (path + hash) + adapter lifecycle (mount/unmount, idempotent).
-- [ ] `selectors.ts` with current markup variants. Capture fixtures.
-- [ ] MAIN-world bridge: playlist IDs (save dialog, playlists page) and video ID + metadata. Typed message protocol.
-- [ ] `video-context.ts`: resolve the Save dialog's video from every entry point (watch page, Shorts, home/search/subscription tiles, playlist pages).
-- [ ] `ui/mount.ts` (shadow root + theme vars) and base components that match YouTube styling.
-- [ ] Debug logger behind a setting.
+- [x] SPA navigation router (path + hash) + adapter lifecycle (mount/unmount, idempotent).
+- [x] `selectors.ts` with current markup variants.
+- [ ] Capture fixtures from **live** YouTube (the current ones are hand-written simplifications).
+- [x] MAIN-world bridge: observes the InnerTube calls behind the Save dialog (`playlist/get_add_to_playlist`), playlist creation and playlist edits, read-only. Typed message protocol.
+- [x] `video-context.ts`: resolve the Save dialog's video from every entry point (watch page, Shorts, home/search/subscription tiles, playlist pages).
+- [x] `ui/mount.ts` (shadow root + theme vars) and base components that match YouTube styling.
+- [x] Debug logger behind a setting.
 
 ### Phase 3: Playlists page (Flow 2)
-- [ ] Fill the playlist index from the native grid.
-- [ ] Folders shelf (top-level folders) with mosaic tiles and item counts, "New folder" tile, create-folder modal.
-- [ ] Hide foldered playlists in the native grid (setting).
-- [ ] "Move to folder" item added to each playlist tile's menu (tree picker).
+- [x] Fill the playlist index from the native grid.
+- [x] Folders shelf (top-level folders) with mosaic tiles and item counts, "New folder" tile, create-folder modal.
+- [x] Hide foldered playlists in the native grid (setting).
+- [x] "Move to folder" on each playlist tile (a hover chip rather than an item in YouTube's own ⋮ menu, which is too fragile to inject into).
 
 ### Phase 4: Folder view and editing (Flow 3)
-- [ ] Hash route `#btyp-folder=<id>`. Native grid hidden/restored correctly when navigating away.
-- [ ] Breadcrumbs, header, and the Folders / Playlists / Videos sections, plus empty state.
-- [ ] Video rows with remove / move / copy / save-to-playlist actions.
-- [ ] Edit modal: rename, color, icon, **move to another parent**, reorder within sections, add/remove playlists.
-- [ ] Delete folder with "move contents up" vs "delete recursively", exact counts, undo.
-- [ ] Unavailable playlists/videos handling. `WatchPageAdapter` metadata refresh.
-- [ ] "Play all" through `watch_videos` (behind a capability check).
+- [x] Hash route `#btyp-folder=<id>`. Native grid hidden/restored correctly when navigating away.
+- [x] Breadcrumbs, header, and the Folders / Playlists / Videos sections, plus empty state.
+- [x] Video rows with remove / move / copy / save-to-playlist actions.
+- [x] Edit modal: rename, color, icon, **move to another parent**, reorder within sections, add/remove playlists.
+- [x] Delete folder with "move contents up" vs "delete recursively", exact counts, undo.
+- [x] Unavailable playlists/videos handling. `WatchPageAdapter` metadata refresh.
+- [x] "Play all" through `watch_videos` (plain link; no capability check yet).
 
 ### Phase 5: Save dialog (Flow 1)
-- [ ] Render the folder tree inside the dialog: header rows, indentation, collapse/expand with remembered state, "saved here" indicators.
-- [ ] Group native playlist rows under their folder (CSS `order`, no node moves). "Unsorted" group.
-- [ ] **Folder checkboxes**: save/remove the current video directly in a folder, with a toast + undo.
-- [ ] "New folder" inline form (name, color, parent, "Save video here" on by default).
-- [ ] Per-folder "+" menu: new subfolder, new playlist here (hook YouTube's create flow and auto-assign).
-- [ ] Move a playlist to another folder from the dialog.
-- [ ] Verify every entry point where the dialog appears, plus the disabled state when the video can't be identified.
+- [x] Render the folder tree inside the dialog: header rows, indentation, collapse/expand with remembered state, "saved here" indicators.
+- [x] Group native playlist rows under their folder (CSS `order`, no node moves). "Unsorted" group.
+- [x] **Folder checkboxes**: save/remove the current video directly in a folder, with a toast + undo.
+- [x] "New folder" inline form (name, color, parent, "Save video here" on by default).
+- [x] Per-folder "+" menu: new subfolder, new playlist here (hook YouTube's create flow and auto-assign).
+- [ ] Move a playlist to another folder from the dialog (possible today from the Playlists page and folder view).
+- [ ] Verify on live YouTube every entry point where the dialog appears, plus the disabled state when the video can't be identified.
 
 ### Phase 6: Popup and options
-- [ ] Popup: folder/video counts, quick link to the playlists page, permission check (Firefox).
-- [ ] Options: settings, **export/import JSON** (replace/merge), reset data, about/version.
+- [x] Popup: folder/video counts, quick link to the playlists page, permission check (Firefox).
+- [x] Options: settings, **export/import JSON** (replace/merge), reset data. (About/version: not yet.)
 
 ### Phase 7: Polish and hardening
 - [ ] i18n (`_locales`), starting with English.
-- [ ] Accessibility pass (tree roles and arrow keys in the dialog, screen reader labels, focus management).
+- [ ] Accessibility pass (tree roles and arrow keys in the dialog, screen reader labels, focus management). Basics are in place: tree roles, arrow keys on folder rows, labels, modal focus trap.
 - [ ] Performance: observers scoped and disconnected, no layout thrash with large trees (100+ folders) or many saved videos (1,000+ in a folder). Virtualize the videos section if needed.
-- [ ] Error boundaries: an adapter failure must never break YouTube itself.
+- [x] Error boundaries: an adapter failure must never break YouTube itself (every adapter is wrapped; failures are logged).
 - [ ] Playwright e2e on fixtures. Manual QA checklist on live YouTube (light/dark, narrow window, theater mode, Shorts, logged-out state = extension inactive).
 
 ### Phase 8: Release (v1.0)
@@ -452,13 +454,12 @@ Each phase ends with something usable that has been tested in **both** browsers.
 
 ### Decided
 - Folders can contain **subfolders, YouTube playlists and single videos**.
-- Folders form a **tree** (one parent each), up to **8 levels** deep.
+- Folders form a **tree** (one parent each), up to **8 levels** deep (confirmed).
 - A **playlist** is in at most one folder. A **video** can be in **any number** of folders (once per folder).
 - Deleting a folder offers "move contents to parent" (the default) or "delete recursively". Neither touches anything on YouTube.
 
 ### Open questions
 1. **Should foldered playlists be hidden from the native grid by default?** (Assumed: yes, as a setting.)
 2. **Should the folder view mix item types in one manually ordered list,** instead of separate Folders / Playlists / Videos sections? (Assumed: separate sections, like a file explorer.)
-3. **Is 8 the right maximum nesting depth?**
-4. **Which languages at launch?** (Assumed: English only.)
-5. **Extension name/ID for the stores** and the Firefox `gecko.id` domain.
+3. **Which languages at launch?** (Assumed: English only.)
+4. **Extension name/ID for the stores** and the Firefox `gecko.id` domain.
