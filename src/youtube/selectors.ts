@@ -103,3 +103,12 @@ export function isVisible(el: Element): boolean {
   const r = (el as HTMLElement).getBoundingClientRect?.();
   return !!r && r.width > 0 && r.height > 0;
 }
+
+/** Title text inside a save-dialog row. */
+export const SAVE_DIALOG_ROW_TITLE = [
+  '.yt-list-item-view-model__title',
+  '.yt-list-item-view-model-wiz__title',
+  '.ytListItemViewModelTitle',
+  'yt-formatted-string#label',
+  '#label',
+];
