@@ -1,0 +1,420 @@
+/*
+ * Shared styles for every Better YT Playlists shadow root.
+ * Only YouTube's own CSS variables are used for colors (PLAN.md §4.4), so light/dark theme
+ * follows YouTube automatically. Fallbacks are YouTube's light-theme values.
+ */
+:host {
+  all: initial;
+  display: block;
+  font-family: 'Roboto', 'Arial', sans-serif;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--yt-spec-text-primary, #0f0f0f);
+  -webkit-font-smoothing: antialiased;
+
+  --b-text: var(--yt-spec-text-primary, #0f0f0f);
+  --b-text-2: var(--yt-spec-text-secondary, #606060);
+  --b-bg: var(--yt-spec-base-background, #fff);
+  --b-raised: var(--yt-spec-menu-background, var(--yt-spec-raised-background, #fff));
+  --b-hover: var(--yt-spec-10-percent-layer, rgba(0, 0, 0, 0.1));
+  --b-chip: var(--yt-spec-badge-chip-background, rgba(0, 0, 0, 0.05));
+  --b-outline: var(--yt-spec-outline, rgba(0, 0, 0, 0.1));
+  --b-cta: var(--yt-spec-call-to-action, #065fd4);
+  --b-error: var(--yt-spec-brand-button-background, #c00);
+  --b-overlay: var(--yt-spec-static-overlay-background-heavy, rgba(0, 0, 0, 0.8));
+}
+:host([hidden]) {
+  display: none;
+}
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+svg {
+  display: block;
+  fill: currentColor;
+  flex: none;
+}
+
+/* ───────── buttons (YouTube "button-shape" look) ───────── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 18px;
+  background: var(--b-chip);
+  color: var(--b-text);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 36px;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+}
+.btn:hover {
+  background: var(--b-hover);
+}
+.btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.btn.filled {
+  background: var(--b-text);
+  color: var(--b-bg);
+}
+.btn.filled:hover {
+  opacity: 0.85;
+}
+.btn.text {
+  background: transparent;
+  color: var(--b-cta);
+}
+.btn.text:hover {
+  background: color-mix(in srgb, var(--b-cta) 12%, transparent);
+}
+.btn.danger {
+  background: #cc0000;
+  color: #fff;
+}
+.btn.small {
+  height: 32px;
+  line-height: 32px;
+  padding: 0 12px;
+}
+.btn.has-icon {
+  padding-left: 12px;
+}
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  color: var(--b-text);
+}
+.icon-btn:hover {
+  background: var(--b-hover);
+}
+.icon-btn.sm {
+  width: 32px;
+  height: 32px;
+}
+:focus-visible {
+  outline: 2px solid var(--b-cta);
+  outline-offset: 2px;
+}
+
+/* ───────── form fields ───────── */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+.field > label,
+.label {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--b-text-2);
+}
+.input {
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--b-outline);
+  border-radius: 8px;
+  background: transparent;
+  font-size: 14px;
+}
+.input:focus {
+  outline: none;
+  border-color: var(--b-cta);
+}
+select.input {
+  background: var(--b-raised);
+}
+.hint {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--b-text-2);
+}
+.error-text {
+  font-size: 12px;
+  color: #cc0000;
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  user-select: none;
+}
+
+/* ───────── checkbox (YouTube style) ───────── */
+.cb {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--b-text);
+  border-radius: 2px;
+  color: var(--b-bg);
+}
+.cb.on {
+  background: var(--b-text);
+}
+.cb svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* ───────── color swatches ───────── */
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.swatch {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+  padding: 0;
+  box-shadow: inset 0 0 0 2px var(--b-raised);
+}
+.swatch[aria-checked='true'] {
+  border-color: var(--b-text);
+}
+.swatch-custom {
+  width: 28px;
+  height: 28px;
+  border: none;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+}
+
+/* ───────── modal ───────── */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2300;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.5);
+  animation: fade 0.15s ease-out;
+}
+.modal {
+  width: min(440px, calc(100vw - 32px));
+  max-height: calc(100vh - 64px);
+  display: flex;
+  flex-direction: column;
+  border-radius: 12px;
+  background: var(--b-raised);
+  box-shadow: 0 4px 32px rgba(0, 0, 0, 0.3);
+  animation: pop 0.15s ease-out;
+}
+.modal.wide {
+  width: min(560px, calc(100vw - 32px));
+}
+.modal-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 16px 8px 24px;
+}
+.modal-title {
+  flex: 1;
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 700;
+}
+.modal-body {
+  padding: 8px 24px 8px;
+  overflow: auto;
+}
+.modal-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 16px 24px 20px;
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+/* ───────── menu ───────── */
+.menu {
+  position: fixed;
+  z-index: 2400;
+  min-width: 200px;
+  padding: 8px 0;
+  border-radius: 12px;
+  background: var(--b-raised);
+  box-shadow: 0 4px 32px rgba(0, 0, 0, 0.2);
+}
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  height: 36px;
+  padding: 0 16px;
+  border: none;
+  background: none;
+  text-align: left;
+  font-size: 14px;
+  cursor: pointer;
+}
+.menu-item:hover,
+.menu-item:focus-visible {
+  background: var(--b-hover);
+  outline: none;
+}
+.menu-item svg {
+  width: 24px;
+  height: 24px;
+}
+.menu-sep {
+  height: 1px;
+  margin: 8px 0;
+  background: var(--b-outline);
+}
+
+/* ───────── toast (YouTube "notification" snackbar) ───────── */
+.toasts {
+  position: fixed;
+  left: 12px;
+  bottom: 12px;
+  z-index: 2500;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 288px;
+  max-width: 480px;
+  min-height: 48px;
+  padding: 6px 8px 6px 16px;
+  border-radius: 8px;
+  background: var(--yt-spec-inverted-background, #0f0f0f);
+  color: var(--yt-spec-text-primary-inverse, #fff);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+  animation: pop 0.15s ease-out;
+}
+.toast-msg {
+  flex: 1;
+}
+.toast .btn.text {
+  color: var(--yt-spec-call-to-action-inverse, #3ea6ff);
+}
+
+/* ───────── folder tree picker ───────── */
+.tree {
+  display: flex;
+  flex-direction: column;
+  max-height: 320px;
+  overflow: auto;
+  border: 1px solid var(--b-outline);
+  border-radius: 8px;
+  padding: 4px 0;
+}
+.tree-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: none;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.tree-row:hover {
+  background: var(--b-hover);
+}
+.tree-row[aria-selected='true'] {
+  background: var(--b-chip);
+  font-weight: 500;
+}
+.tree-row:disabled {
+  opacity: 0.4;
+  cursor: default;
+  background: none;
+}
+.tree-row .name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ───────── misc ───────── */
+.folder-glyph {
+  width: 24px;
+  height: 24px;
+}
+.emoji {
+  font-size: 18px;
+  line-height: 24px;
+  width: 24px;
+  text-align: center;
+}
+.muted {
+  color: var(--b-text-2);
+}
+.ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

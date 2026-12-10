@@ -1,0 +1,23 @@
+/* Light-DOM rules (outside our shadow roots) applied through data attributes on YouTube's
+   own elements. Injected once per page by ui/mount.ts. */
+[data-btyp-hidden] {
+  display: none !important;
+}
+[data-btyp-indent='1'] { margin-inline-start: 16px !important; }
+[data-btyp-indent='2'] { margin-inline-start: 28px !important; }
+[data-btyp-indent='3'] { margin-inline-start: 40px !important; }
+[data-btyp-indent='4'] { margin-inline-start: 52px !important; }
+[data-btyp-indent='5'] { margin-inline-start: 60px !important; }
+[data-btyp-indent='6'] { margin-inline-start: 68px !important; }
+[data-btyp-indent='7'] { margin-inline-start: 76px !important; }
+[data-btyp-indent='8'] { margin-inline-start: 84px !important; }
+[data-btyp-indent] {
+  width: auto !important;
+}
+[data-btyp-flexlist] {
+  display: flex !important;
+  flex-direction: column !important;
+}
+btyp-host {
+  display: block;
+}
