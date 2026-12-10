@@ -4,6 +4,7 @@ import { FolderStore } from './core/store';
 import { log, setDebug } from './lib/log';
 import { setStore } from './ui/app-state';
 import { injectGlobalStyles } from './ui/mount';
+import { watchTheme } from './ui/theme';
 import { guard, type Adapter } from './youtube/adapters/types';
 import { onRouteChange } from './youtube/navigation';
 import { trackClicks } from './youtube/video-context';
@@ -16,6 +17,7 @@ export async function startApp(adapters: Adapter[]) {
   store.subscribe((s) => setDebug(s.settings.debug));
 
   injectGlobalStyles();
+  watchTheme();
   trackClicks();
   const updates = adapters.map((a) => ({ a, update: guard(a.name, a.update.bind(a)) }));
   onRouteChange((route) => {

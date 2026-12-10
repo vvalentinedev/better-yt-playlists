@@ -2,6 +2,7 @@
 import { render, type ComponentChild } from 'preact';
 import globalCss from './styles/global.css?inline';
 import uiCss from './styles/ui.css?inline';
+import { themeHost, untrackHost } from './theme';
 
 let globalInjected = false;
 export function injectGlobalStyles(doc: Document = document) {
@@ -30,6 +31,7 @@ export function createShadowHost(kind: string, extraCss = ''): Mounted {
   injectGlobalStyles();
   const host = document.createElement('btyp-host');
   host.setAttribute('data-btyp', kind);
+  themeHost(host);
   const root = host.attachShadow({ mode: 'open' });
   const style = document.createElement('style');
   style.textContent = uiCss + extraCss;
@@ -52,6 +54,7 @@ export function createShadowHost(kind: string, extraCss = ''): Mounted {
       render(null, container);
       host.remove();
       mounted.delete(host);
+      untrackHost(host);
     },
   };
   mounted.set(host, m);

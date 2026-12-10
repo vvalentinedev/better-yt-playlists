@@ -4,6 +4,7 @@ import { browserStorage } from '../core/browser-storage';
 import { FolderStore } from '../core/store';
 import { setStore } from './app-state';
 import { createShadowHost } from './mount';
+import { watchTheme } from './theme';
 import extPagesCss from './styles/ext-pages.css?inline';
 import extCss from './styles/ext.css?inline';
 
@@ -15,5 +16,6 @@ export async function bootExtPage(app: () => ComponentChild) {
   setStore(store);
   const m = createShadowHost('ext-page', extPagesCss);
   document.body.appendChild(m.host);
+  watchTheme(); // follows the OS preference here (ext.css)
   m.render(app());
 }

@@ -162,7 +162,7 @@ Save video to…
 - Font: `"Roboto", "Arial", sans-serif` with YouTube's type scale. Copy YouTube's border radius (12 px tiles, 8 px menus) and spacing.
 - Video rows/tiles in folders reuse YouTube's proportions (16:9 thumbnails, duration badge bottom-right).
 - Icons: Material Symbols–style SVGs that match YouTube's outline icons (folder, folder-open, create-new-folder, drive-file-move, palette, drag).
-- Follow the theme automatically (`html[dark]`). Respect `prefers-reduced-motion`.
+- Follow the theme automatically. `ui/theme.ts` detects light/dark (`html[dark]`, then the page's background color, then `prefers-color-scheme`), watches for live switches, and tags every shadow host with `data-theme`. `ui.css` prefers YouTube's `--yt-spec-*` variables and falls back to a matching light or dark palette and `color-scheme`, so native selects, checkboxes and scrollbars match too. Respect `prefers-reduced-motion`.
 - Accessibility: the save-dialog tree uses `role="tree"`/`treeitem` with `aria-expanded` and `aria-level`, arrow-key navigation, focus traps in modals, and full keyboard support everywhere.
 
 ---
@@ -379,6 +379,7 @@ Each phase ends with something usable that has been tested in **both** browsers.
 - [x] MAIN-world bridge: observes the InnerTube calls behind the Save dialog (`playlist/get_add_to_playlist`), playlist creation and playlist edits, read-only. Typed message protocol.
 - [x] `video-context.ts`: resolve the Save dialog's video from every entry point (watch page, Shorts, home/search/subscription tiles, playlist pages).
 - [x] `ui/mount.ts` (shadow root + theme vars) and base components that match YouTube styling.
+- [x] Live light/dark detection (`ui/theme.ts`) applied to every injected menu, dialog and toast.
 - [x] Debug logger behind a setting.
 
 ### Phase 3: Playlists page (Flow 2)
