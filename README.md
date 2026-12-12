@@ -2,7 +2,10 @@
 
 A Chrome and Firefox extension that adds **folders** to YouTube. A folder can hold YouTube
 playlists, single videos and other folders (up to 8 levels deep). Everything is stored locally in
-your browser (`browser.storage.local`) and nothing is sent anywhere.
+your browser (`browser.storage.local`) and nothing is sent anywhere. 
+
+<img width="716" height="500" alt="better-yt-playlists" src="https://github.com/user-attachments/assets/4ff40f31-c639-46de-aabb-608275757b44" />
+
 
 See [PLAN.md](PLAN.md) for the architecture and roadmap.
 
