@@ -17,7 +17,7 @@ export const EXTENSION_DIR: Record<BrowserKind, string> = {
 };
 
 /** Must match browser_specific_settings.gecko.id in wxt.config.ts. */
-export const FIREFOX_ADDON_ID = 'better-yt-playlists@example.com';
+export const FIREFOX_ADDON_ID = '{2d571678-e563-4f90-94be-d465562d1a4a}'; // = gecko.id in wxt.config.ts
 /** Fixed moz-extension:// UUID so tests can open extension pages in Firefox. */
 export const FIREFOX_ADDON_UUID = '0b7a3c52-6c1e-4d3e-9a51-7e2f3c1d9b10';
 

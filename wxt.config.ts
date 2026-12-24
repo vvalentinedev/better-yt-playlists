@@ -18,7 +18,7 @@ export default defineConfig({
       ? {
           browser_specific_settings: {
             gecko: {
-              id: 'better-yt-playlists@example.com', // TODO: final ID before AMO submission
+              id: '{2d571678-e563-4f90-94be-d465562d1a4a}', // permanent: AMO ties the listing to it
               strict_min_version: '128.0',
             },
           },
