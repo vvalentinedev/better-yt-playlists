@@ -288,9 +288,9 @@ One browser profile may switch between Google accounts or brand channels, each w
 |---|---|
 | `chrome.*` vs `browser.*` | WXT's `browser` export (promise-based) works in both. |
 | Background script key | Not needed in v1. If added later, WXT emits the right key per browser. |
-| Firefox add-on ID | `browser_specific_settings.gecko.id` (e.g. `better-yt-playlists@<domain>`) is required for `storage` in MV3, and we set `strict_min_version` to `128.0` because of MAIN-world content scripts. |
+| Firefox add-on ID | `browser_specific_settings.gecko.id` is the UUID `{2d571678-e563-4f90-94be-d465562d1a4a}` (required for `storage` in MV3; permanent once on AMO). `data_collection_permissions: { required: ["none"] }` is declared, as AMO requires for new add-ons. |
 | Firefox host permissions | In Firefox MV3, host permissions can be optional or user-revocable. Detect missing access and show a "Grant access to youtube.com" prompt in the popup. |
-| Minimum versions | Chrome 111+, Firefox 128+ (both because of `world: "MAIN"`). |
+| Minimum versions | Chrome 111+ (`world: "MAIN"`). Firefox 140+ (current ESR, first version with `data_collection_permissions`; `world: "MAIN"` needs 128), Firefox for Android 142+. |
 | Packaging | `wxt zip` and `wxt zip -b firefox`. Firefox also needs a sources zip for AMO review, because the code is bundled. |
 
 **Permissions (minimal):** `"storage"` and host access to `*://www.youtube.com/*` (through content-script `matches`). Nothing else. Thumbnails load from `i.ytimg.com` as plain `<img>` tags in the YouTube page, so they need no extra permission.

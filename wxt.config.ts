@@ -19,8 +19,12 @@ export default defineConfig({
           browser_specific_settings: {
             gecko: {
               id: '{2d571678-e563-4f90-94be-d465562d1a4a}', // permanent: AMO ties the listing to it
-              strict_min_version: '128.0',
+              // 140 = current ESR, and the first version that knows data_collection_permissions.
+              strict_min_version: '140.0',
+              // Required by AMO for new add-ons: nothing is collected or transmitted.
+              data_collection_permissions: { required: ['none'] },
             },
+            gecko_android: { strict_min_version: '142.0' }, // same key, added later on Android
           },
         }
       : { minimum_chrome_version: '111' }),
