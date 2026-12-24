@@ -312,6 +312,22 @@ export class FolderStore {
     });
   }
 
+  /** Collapse or expand many folders at once (one write). */
+  setCollapsedMany(folderIds: FolderId[], collapsed: boolean) {
+    const ids = folderIds.filter((id) => this.state.tree.folders[id] && this.state.ui.collapsed[id] !== collapsed);
+    if (!ids.length) return;
+    this.mutate(['ui'], (d) => {
+      for (const id of ids) d.ui.collapsed[id] = collapsed;
+    });
+  }
+
+  setFoldersSectionCollapsed(collapsed: boolean) {
+    if (this.state.ui.foldersSectionCollapsed === collapsed) return;
+    this.mutate(['ui'], (d) => {
+      d.ui.foldersSectionCollapsed = collapsed;
+    });
+  }
+
   setLastParent(folderId: FolderId | null) {
     if (this.state.ui.lastParentId === folderId) return;
     this.mutate(['ui'], (d) => {

@@ -62,6 +62,8 @@ export interface UiState {
   collapsed: Record<FolderId, boolean>;
   /** Default parent for "New folder" in the save dialog. */
   lastParentId: FolderId | null;
+  /** The whole "Folders" section of the save dialog is folded into one row. */
+  foldersSectionCollapsed: boolean;
 }
 
 export interface Settings {
@@ -101,7 +103,7 @@ export function emptyState(): State {
     tree: { folders: {}, rootFolderIds: [] },
     videos: {},
     playlists: {},
-    ui: { collapsed: {}, lastParentId: null },
+    ui: { collapsed: {}, lastParentId: null, foldersSectionCollapsed: false },
     settings: { ...DEFAULT_SETTINGS },
   };
 }

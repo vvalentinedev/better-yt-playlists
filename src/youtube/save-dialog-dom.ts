@@ -89,6 +89,31 @@ function elementsWithText(scope: Element, titles: Set<string>): Element[] {
 }
 
 /**
+ * Save-dialog rows are toggles (each shows whether the video is in that playlist). YouTube's
+ * three-dot video menu ("Add to queue", "Share", …) is built from the same list components
+ * but its items are plain actions, so we tell them apart by the toggle state, or failing
+ * that by the rows' titles matching the playlists the bridge saw.
+ */
+function looksLikeSaveRows(rowEls: Element[], known: DialogPlaylist[] | null): boolean {
+  const toggles = rowEls.filter((el) => rowSaved(el) !== undefined).length;
+  if (toggles * 2 >= rowEls.length) return true;
+  if (!known?.length) return false;
+  const titles = new Set(known.map((p) => norm(p.title)));
+  return rowEls.filter((el) => titles.has(norm(rowTitle(el)))).length * 2 >= rowEls.length;
+}
+
+/**
+ * Whether a list we already laid out still holds save-dialog rows (YouTube reuses popup
+ * elements, so the same container may later show the three-dot menu instead). Hidden rows
+ * count: collapsed folders hide them.
+ */
+export function stillSaveList(container: HTMLElement, visible: VisibleFn = S.isVisible): boolean {
+  if (!container.isConnected || !visible(container)) return false;
+  const rows = ([...container.children] as HTMLElement[]).filter((el) => el.tagName !== 'BTYP-HOST');
+  return rows.length > 0 && looksLikeSaveRows(rows, null);
+}
+
+/**
  * Find the dialog's playlist rows. `known` are the playlists from the dialog's API response
  * (in display order), when the bridge saw it.
  */
@@ -109,7 +134,7 @@ export function locateDialog(doc: Document, known: DialogPlaylist[] | null, visi
         if (container) rowEls = [...new Set(matches.map((m) => childOf(container!, m)).filter((r): r is HTMLElement => !!r))];
       }
     }
-    if (container && rowEls.length && (!best || rowEls.length > best.rowEls.length)) {
+    if (container && rowEls.length && looksLikeSaveRows(rowEls, known) && (!best || rowEls.length > best.rowEls.length)) {
       best = { container: container as HTMLElement, rowEls };
     }
   }
@@ -160,11 +185,13 @@ export function fillIdsFromIndex(rows: DialogRow[], playlists: Record<string, Pl
 export type LayoutEntry =
   | { kind: 'header'; folderId: FolderId; depth: number; expanded: boolean }
   | { kind: 'row'; row: DialogRow; depth: number }
-  | { kind: 'label'; id: 'unsorted' };
+  | { kind: 'label'; id: 'unsorted' }
+  /** The "Folders" row that folds every folder into one line. */
+  | { kind: 'section'; expanded: boolean };
 
 export interface Layout {
   entries: LayoutEntry[];
-  /** Rows inside collapsed folders. */
+  /** Rows inside collapsed folders (or a folded "Folders" section). */
   hidden: DialogRow[];
 }
 
@@ -185,6 +212,8 @@ export function computeLayout(opts: {
   collapsed: Record<FolderId, boolean>;
   unsortedPosition: 'top' | 'bottom';
   videoId: string | undefined;
+  /** Fold the whole folder tree into the single "Folders" row. */
+  sectionCollapsed?: boolean;
 }): Layout {
   const { rows, tree, collapsed, videoId } = opts;
   const rowById = new Map<string, DialogRow>();
@@ -233,7 +262,8 @@ export function computeLayout(opts: {
     entries.push({ kind: 'label', id: 'unsorted' });
     for (const r of rest) entries.push({ kind: 'row', row: r, depth: 0 });
   }
-  walk(tree.rootFolderIds, 0, true);
+  entries.push({ kind: 'section', expanded: !opts.sectionCollapsed });
+  walk(tree.rootFolderIds, 0, !opts.sectionCollapsed);
   if (opts.unsortedPosition === 'bottom' && rest.length) {
     entries.push({ kind: 'label', id: 'unsorted' });
     for (const r of rest) entries.push({ kind: 'row', row: r, depth: 0 });

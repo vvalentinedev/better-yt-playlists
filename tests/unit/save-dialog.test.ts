@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { FolderTree } from '../../src/core/model';
 import * as T from '../../src/core/tree';
-import { computeLayout, locateDialog, type DialogRow } from '../../src/youtube/save-dialog-dom';
+import { computeLayout, locateDialog, stillSaveList, type DialogRow } from '../../src/youtube/save-dialog-dom';
 
 const visible = () => true;
 const known = [
@@ -48,6 +48,20 @@ describe('locateDialog', () => {
     ]);
   });
 
+  it('ignores the three-dot video menu (same list components, no toggles)', () => {
+    load('video-menu-viewmodel.html');
+    expect(locateDialog(document, null, visible)).toBeNull();
+    expect(locateDialog(document, known, visible)).toBeNull();
+  });
+
+  it('notices when a laid-out list is reused for the three-dot menu', () => {
+    load('save-dialog-viewmodel.html');
+    const d = locateDialog(document, known, visible)!;
+    expect(stillSaveList(d.container, visible)).toBe(true);
+    d.container.innerHTML = readFileSync('tests/fixtures/video-menu-viewmodel.html', 'utf8').match(/<yt-list-view-model[^>]*>([\s\S]*)<\/yt-list-view-model>/)![1]!;
+    expect(stillSaveList(d.container, visible)).toBe(false);
+  });
+
   it('returns null when there is no dialog', () => {
     document.body.innerHTML = '<div>nothing</div>';
     expect(locateDialog(document, known, visible)).toBeNull();
@@ -70,18 +84,30 @@ describe('computeLayout', () => {
 
   const describeLayout = (l: ReturnType<typeof computeLayout>) =>
     l.entries.map((e) =>
-      e.kind === 'header' ? `H:${e.folderId}:${e.depth}:${e.expanded ? 'open' : 'closed'}` : e.kind === 'label' ? 'L' : `R:${e.row.playlistId}:${e.depth}`,
+      e.kind === 'header'
+        ? `H:${e.folderId}:${e.depth}:${e.expanded ? 'open' : 'closed'}`
+        : e.kind === 'section'
+          ? `F:${e.expanded ? 'open' : 'closed'}`
+          : e.kind === 'label'
+            ? 'L'
+            : `R:${e.row.playlistId}:${e.depth}`,
     );
 
   it('groups rows under folders; folders with saved items open by default', () => {
     const l = computeLayout({ rows: rows(), tree: tree(), collapsed: {}, unsortedPosition: 'bottom', videoId: undefined });
-    expect(describeLayout(l)).toEqual(['R:WL:0', 'H:sci:0:open', 'R:PLphys:1', 'H:lec:1:closed', 'H:food:0:closed', 'L', 'R:PLcook:0']);
+    expect(describeLayout(l)).toEqual(['R:WL:0', 'F:open', 'H:sci:0:open', 'R:PLphys:1', 'H:lec:1:closed', 'H:food:0:closed', 'L', 'R:PLcook:0']);
     expect(l.hidden.map((r) => r.playlistId)).toEqual(['PLbio']);
   });
 
   it('respects explicit collapse state and unsorted on top', () => {
     const l = computeLayout({ rows: rows(), tree: tree(), collapsed: { sci: true }, unsortedPosition: 'top', videoId: undefined });
-    expect(describeLayout(l)).toEqual(['R:WL:0', 'L', 'R:PLcook:0', 'H:sci:0:closed', 'H:food:0:closed']);
+    expect(describeLayout(l)).toEqual(['R:WL:0', 'L', 'R:PLcook:0', 'F:open', 'H:sci:0:closed', 'H:food:0:closed']);
+    expect(l.hidden.map((r) => r.playlistId).sort()).toEqual(['PLbio', 'PLphys']);
+  });
+
+  it('folds every folder into the single "Folders" row', () => {
+    const l = computeLayout({ rows: rows(), tree: tree(), collapsed: { sci: false }, unsortedPosition: 'bottom', videoId: undefined, sectionCollapsed: true });
+    expect(describeLayout(l)).toEqual(['R:WL:0', 'F:closed', 'L', 'R:PLcook:0']);
     expect(l.hidden.map((r) => r.playlistId).sort()).toEqual(['PLbio', 'PLphys']);
   });
 

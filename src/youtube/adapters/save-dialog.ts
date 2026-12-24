@@ -8,14 +8,14 @@ import type { Folder, FolderId } from '../../core/model';
 import { log } from '../../lib/log';
 import { debounce } from '../../lib/util';
 import { getStore } from '../../ui/app-state';
-import { DialogFooter, FolderHeaderRow, savedToast, UnsortedLabel, type FooterRequest } from '../../ui/components/DialogRows';
+import { DialogFooter, FolderHeaderRow, FoldersSectionRow, savedToast, UnsortedLabel, type FooterRequest } from '../../ui/components/DialogRows';
 import { createShadowHost, type Mounted } from '../../ui/mount';
 import { toast } from '../../ui/overlay';
 import dialogCss from '../../ui/styles/dialog.css?inline';
 import { onBridge } from '../bridge-client';
 import type { DialogPlaylist } from '../innertube';
 import type { Route } from '../navigation';
-import { computeLayout, fillIdsFromIndex, locateDialog, subtreeHasSaved, type DialogRow, type LocatedDialog } from '../save-dialog-dom';
+import { computeLayout, fillIdsFromIndex, locateDialog, stillSaveList, subtreeHasSaved, type DialogRow, type LocatedDialog } from '../save-dialog-dom';
 import * as S from '../selectors';
 import { guessDialogVideoId, resolveVideoMeta } from '../video-context';
 import type { Adapter } from './types';
@@ -93,7 +93,8 @@ export class SaveDialogAdapter implements Adapter {
     const known = this.pending && Date.now() - this.pending.at < 60_000 ? this.pending.playlists : null;
     const found = locateDialog(document, known);
     if (!found) {
-      if (this.dialog && !this.dialog.container.isConnected) this.cleanup();
+      // Gone, hidden, or reused by YouTube for another popup (e.g. the three-dot menu).
+      if (this.dialog && !stillSaveList(this.dialog.container)) this.cleanup();
       return;
     }
     if (this.dialog && this.dialog.container !== found.container) this.cleanup();
@@ -113,6 +114,7 @@ export class SaveDialogAdapter implements Adapter {
       collapsed: state.ui.collapsed,
       unsortedPosition: state.settings.unsortedPosition,
       videoId: this.videoId,
+      sectionCollapsed: state.ui.foldersSectionCollapsed,
     });
     const savedPlaylists = new Set(found.rows.filter((r) => r.saved && r.playlistId).map((r) => r.playlistId!));
 
@@ -122,6 +124,7 @@ export class SaveDialogAdapter implements Adapter {
 
     // Native rows: order + indentation + collapse.
     const rowEls = new Set(found.rows.map((r) => r.el));
+    const anyFolderExpanded = layout.entries.some((e) => e.kind === 'header' && e.expanded);
     let order = 0;
     const usedHeaders = new Set<string>();
     for (const entry of layout.entries) {
@@ -129,8 +132,23 @@ export class SaveDialogAdapter implements Adapter {
       if (entry.kind === 'row') {
         this.placeRow(entry.row, order, entry.depth, false);
       } else if (entry.kind === 'label') {
-        const m = this.header('label:unsorted', () => h(UnsortedLabel, {}));
+        const m = this.header('label:unsorted');
         usedHeaders.add('label:unsorted');
+        m.render(h(UnsortedLabel, {}));
+        this.placeHost(m, container, order);
+      } else if (entry.kind === 'section') {
+        const m = this.header('section:folders');
+        usedHeaders.add('section:folders');
+        m.render(
+          h(FoldersSectionRow, {
+            expanded: entry.expanded,
+            folderCount: Object.keys(state.tree.folders).length,
+            hasSaved: state.tree.rootFolderIds.some((id) => subtreeHasSaved(state.tree, id, savedPlaylists, this.videoId)),
+            anyFolderExpanded,
+            onToggle: (expand: boolean) => store.setFoldersSectionCollapsed(!expand),
+            onSetAll: (expand: boolean) => store.setCollapsedMany(Object.keys(state.tree.folders), !expand),
+          }),
+        );
         this.placeHost(m, container, order);
       } else {
         const key = `folder:${entry.folderId}`;
@@ -182,13 +200,12 @@ export class SaveDialogAdapter implements Adapter {
     this.placeHost(this.footer, container, 99_000);
   }
 
-  private header(key: string, initial?: () => ReturnType<typeof h>): Mounted {
+  private header(key: string): Mounted {
     let m = this.headers.get(key);
     if (!m) {
       m = createShadowHost('dialog-row', dialogCss);
       stopBubbling(m.host);
       this.headers.set(key, m);
-      if (initial) m.render(initial());
     }
     return m;
   }

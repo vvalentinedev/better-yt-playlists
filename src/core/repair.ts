@@ -193,7 +193,11 @@ export function repairUi(input: unknown, tree: FolderTree): UiState {
     for (const [id, v] of Object.entries(raw.collapsed)) if (tree.folders[id] && typeof v === 'boolean') collapsed[id] = v;
   }
   const lp = raw.lastParentId;
-  return { collapsed, lastParentId: typeof lp === 'string' && tree.folders[lp] ? lp : null };
+  return {
+    collapsed,
+    lastParentId: typeof lp === 'string' && tree.folders[lp] ? lp : null,
+    foldersSectionCollapsed: raw.foldersSectionCollapsed === true,
+  };
 }
 
 export function repairSettings(input: unknown): Settings {

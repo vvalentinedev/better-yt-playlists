@@ -77,6 +77,28 @@ describe('FolderStore', () => {
     expect(store.get().videos[V1]!.title).toBe('Video one');
   });
 
+  it('collapses or expands many folders in one change', async () => {
+    const { store } = await setup();
+    const a = store.createFolder({ name: 'A' }).result;
+    const b = store.createFolder({ name: 'B', parentId: a.id }).result;
+    store.setCollapsedMany([a.id, b.id, 'missing'], true);
+    expect(store.get().ui.collapsed).toEqual({ [a.id]: true, [b.id]: true });
+    const before = store.get().ui;
+    store.setCollapsedMany([a.id, b.id], true);
+    expect(store.get().ui).toBe(before);
+    store.setCollapsedMany([a.id, b.id], false);
+    expect(store.get().ui.collapsed).toEqual({ [a.id]: false, [b.id]: false });
+  });
+
+  it('remembers the folded "Folders" section across reloads', async () => {
+    const { area, store } = await setup();
+    expect(store.get().ui.foldersSectionCollapsed).toBe(false);
+    store.setFoldersSectionCollapsed(true);
+    await store.flush();
+    const again = await FolderStore.load(area);
+    expect(again.get().ui.foldersSectionCollapsed).toBe(true);
+  });
+
   it('reloads what it saved', async () => {
     const { area, store } = await setup();
     const a = store.createFolder({ name: 'A', color: '#ab47bc' }).result;

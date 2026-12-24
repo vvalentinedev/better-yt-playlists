@@ -79,6 +79,12 @@
   text-transform: uppercase;
   color: var(--b-text-2);
 }
+.section-row .name {
+  font-size: 12px;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+  color: var(--b-text-2);
+}
 .footer {
   padding: 8px 12px 4px;
   border-top: 1px solid var(--b-outline);

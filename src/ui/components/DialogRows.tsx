@@ -116,6 +116,59 @@ export function UnsortedLabel() {
   return <div class="group-label">Not in a folder</div>;
 }
 
+export interface SectionRowProps {
+  expanded: boolean;
+  folderCount: number;
+  /** The video is saved somewhere among the folders (shown as a dot while folded). */
+  hasSaved: boolean;
+  anyFolderExpanded: boolean;
+  onToggle: (expanded: boolean) => void;
+  onSetAll: (expand: boolean) => void;
+}
+
+/**
+ * "Folders" row: folds the whole folder tree into this one line, so a long list of folders
+ * doesn't push the regular playlists out of reach. While open, it also offers collapse/expand all.
+ */
+export function FoldersSectionRow(p: SectionRowProps) {
+  return (
+    <div
+      class="row section-row"
+      role="treeitem"
+      aria-level={1}
+      aria-expanded={p.expanded}
+      tabIndex={0}
+      onClick={() => p.onToggle(!p.expanded)}
+      onKeyDown={(e) => {
+        if (e.key === 'ArrowRight' && !p.expanded) p.onToggle(true);
+        else if (e.key === 'ArrowLeft' && p.expanded) p.onToggle(false);
+        else if (e.key === 'Enter') p.onToggle(!p.expanded);
+        else return;
+        e.preventDefault();
+      }}
+    >
+      <Icon name="chevronRight" class="chev" />
+      <span class="name">Folders</span>
+      {!p.expanded && p.hasSaved && <span class="dot" title="Saved somewhere in your folders" />}
+      {!p.expanded && <span class="count">{p.folderCount}</span>}
+      {p.expanded && (
+        <button
+          type="button"
+          class="btn text small has-icon"
+          title={p.anyFolderExpanded ? 'Collapse every folder' : 'Expand every folder'}
+          onClick={(e) => {
+            e.stopPropagation();
+            p.onSetAll(!p.anyFolderExpanded);
+          }}
+        >
+          <Icon name={p.anyFolderExpanded ? 'unfoldLess' : 'unfoldMore'} size={18} />
+          {p.anyFolderExpanded ? 'Collapse all' : 'Expand all'}
+        </button>
+      )}
+    </div>
+  );
+}
+
 export interface FooterRequest {
   parentId: FolderId | null;
   nonce: number;
