@@ -39,7 +39,7 @@ The extension never changes the user's playlists on YouTube's servers. Folders, 
 | Language | **TypeScript** (strict) | YouTube's DOM is fragile, and the folder tree has invariants (no cycles, single parent). Types and tests around both catch mistakes early. |
 | UI rendering | **Preact** rendered into **Shadow DOM** roots | Small (~4 KB). Shadow DOM keeps YouTube's CSS out of our components and ours out of theirs. YouTube's `--yt-spec-*` CSS custom properties still pass into the shadow root, so theming comes for free. (We avoid Lit/custom elements because `customElements` is unavailable in Chrome content-script isolated worlds.) |
 | Storage | **`browser.storage.local`** (not `window.localStorage`), split across a few keys | See §5.1. Still 100 % local to the browser. |
-| Testing | **Vitest** (unit) + **Playwright** (e2e against saved YouTube DOM fixtures) + a manual QA checklist on live YouTube | |
+| Testing | **Vitest** (unit) + **WebdriverIO** e2e in Chrome for Testing and Firefox: a fake youtube.com built from our fixtures, plus a live suite on real YouTube with a dedicated test account | Playwright can't load extensions in Firefox; WebdriverIO drives both browsers (Chrome via `--load-extension`, Firefox via WebDriver BiDi `webExtension.install`). |
 | Lint / format | ESLint + Prettier, plus `web-ext lint` for the Firefox build | |
 
 ---
@@ -345,7 +345,7 @@ better-yt-playlists/
 ├─ tests/
 │  ├─ unit/                    # tree ops, store, video membership, migrations, import/merge
 │  ├─ fixtures/                # saved YouTube HTML per markup variant
-│  └─ e2e/                     # Playwright: load extension + fixture pages
+│  └─ e2e/                     # WebdriverIO: fixture/ (fake youtube.com) and live/ (real YouTube)
 └─ _locales/
    └─ en/messages.json         # browser.i18n strings (more languages later)
 ```
@@ -415,7 +415,8 @@ Each phase ends with something usable that has been tested in **both** browsers.
 - [ ] Accessibility pass (tree roles and arrow keys in the dialog, screen reader labels, focus management). Basics are in place: tree roles, arrow keys on folder rows, labels, modal focus trap.
 - [ ] Performance: observers scoped and disconnected, no layout thrash with large trees (100+ folders) or many saved videos (1,000+ in a folder). Virtualize the videos section if needed.
 - [x] Error boundaries: an adapter failure must never break YouTube itself (every adapter is wrapped; failures are logged).
-- [ ] Playwright e2e on fixtures. Manual QA checklist on live YouTube (light/dark, narrow window, theater mode, Shorts, logged-out state = extension inactive).
+- [x] E2E in Chrome + Firefox: `npm run e2e` (fake youtube.com: popup/options, shelf, folder view, save dialog from a tile and the watch page, dark theme) and `npm run e2e:live` (real YouTube, test account).
+- [ ] Extend e2e: narrow window, theater mode, Shorts, logged-out state = extension inactive, multi-tab sync, export/import.
 
 ### Phase 8: Release (v1.0)
 - [ ] Store assets: icons, screenshots, short/long descriptions, privacy statement ("no data leaves your browser").

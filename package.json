@@ -14,16 +14,23 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "postinstall": "wxt prepare"
+    "postinstall": "wxt prepare",
+    "e2e:build": "wxt build && wxt build -b firefox",
+    "e2e": "npm run e2e:build && vitest run -c vitest.e2e.config.ts --project \"fixture-*\"",
+    "e2e:live": "npm run e2e:build && vitest run -c vitest.e2e.config.ts --project \"live-*\"",
+    "e2e:login": "node scripts/e2e-login.ts",
+    "verify": "npm run typecheck && npm test && npm run e2e"
   },
   "dependencies": {
     "nanoid": "^6.0.2",
     "preact": "^11.3.0"
   },
   "devDependencies": {
+    "@puppeteer/browsers": "^3.3.3",
     "happy-dom": "^21.0.4",
     "typescript": "^5.9.3",
     "vitest": "^5.1.2",
+    "webdriverio": "^10.1.0",
     "wxt": "^0.21.5"
   }
 }

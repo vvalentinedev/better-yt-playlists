@@ -34,6 +34,9 @@ function OverlayRoot() {
   useEffect(() => {
     const l = () => force((n) => n + 1);
     listeners.add(l);
+    // Effects run after paint: catch layers/toasts added between the first render and now
+    // (ensureHost() renders, then openLayer()/toast() notify before this listener exists).
+    l();
     return () => listeners.delete(l);
   }, []);
   return (
