@@ -135,6 +135,13 @@ export async function startSession(kind: BrowserKind, opts: SessionOptions = {})
       logs,
       async open(pathOrUrl) {
         await browser.url(pathOrUrl.startsWith('http') ? pathOrUrl : YT + pathOrUrl);
+        // Act only once the extension runs on the page (it starts at document_idle, after an
+        // async storage load): users don't click within milliseconds of a page load, tests do.
+        await browser
+          .waitUntil(() => browser.execute(() => document.documentElement.hasAttribute('data-btyp-ready')), { timeout: 15_000, interval: 50 })
+          .catch(() => {
+            throw new Error(`[${kind}] the extension did not start on ${pathOrUrl}`);
+          });
       },
       storage: () =>
         inExtension(() =>

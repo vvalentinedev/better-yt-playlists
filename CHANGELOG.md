@@ -14,6 +14,7 @@ section into the new version; the text becomes the store release notes and the G
   you have any folders. It used to sit at the very bottom of the playlist list, out of sight.
 - Playlists page: **Add to folder…** (or **Move to folder…**) in YouTube's own ⋮ menu of each
   playlist, next to the existing chip on the thumbnail.
+- The Save dialog also gets its folders when it is opened right after a page loads.
 
 ## [0.1.0] - 2026-12-24
 

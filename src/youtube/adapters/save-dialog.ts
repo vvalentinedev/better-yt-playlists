@@ -60,6 +60,9 @@ export class SaveDialogAdapter implements Adapter {
     getStore().subscribe((s, prev) => {
       if (this.dialog && (s.tree !== prev.tree || s.ui !== prev.ui || s.settings !== prev.settings)) this.trySync();
     });
+    // The extension starts at document_idle after an async storage load: a dialog opened
+    // before that (its click and API response already gone) must still be picked up.
+    this.arm();
   }
 
   stop() {

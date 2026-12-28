@@ -15,10 +15,13 @@ const video = VIDEOS[0]!;
  * playlist row, i.e. people see it (and its "New folder" button) without scrolling.
  */
 async function expectFoldersRowOnTop(s: Session, shot: string) {
-  try {
-    await expectFoldersRowOnTop(s, 'save-dialog-watch-no-folders');
-  } catch (e) {
-    // Diagnostics for CI, where this has failed while passing locally.
+  let pos = '';
+  for (let i = 0; i < 50 && pos !== 'ok'; i++) {
+    pos = await foldersRowPosition(s);
+    if (pos !== 'ok') await s.browser.pause(200);
+  }
+  if (pos !== 'ok') {
+    // Diagnostics: this once failed only on CI.
     await s.shot(`${shot}-FAILED`);
     const state = await s.browser.execute(() => ({
       url: location.href,
@@ -26,7 +29,7 @@ async function expectFoldersRowOnTop(s: Session, shot: string) {
       flexlist: !!document.querySelector('[data-btyp-flexlist]'),
       popup: [...(document.querySelector('ytd-popup-container')?.querySelectorAll('*') ?? [])].slice(0, 40).map((el) => el.tagName.toLowerCase() + (el.getAttribute('data-fake') ? `[${el.getAttribute('data-fake')}]` : '')).join(' '),
     }));
-    throw new Error(`${(e as Error).message}\nstate: ${JSON.stringify(state)}\nextension log: ${JSON.stringify(s.logs.slice(-15))}`);
+    throw new Error(`"Folders" row: ${pos}\nstate: ${JSON.stringify(state)}\nextension log: ${JSON.stringify(s.logs.slice(-15))}`);
   }
   await s.shot(shot);
 }
@@ -131,7 +134,7 @@ describe.each(selectedBrowsers())('%s', (kind) => {
     await s.setStorage({}); // no folders: the "Folders" row still offers "New folder"
     await s.open(`/watch?v=${VIDEOS[1]!.id}`);
     await (await s.browser.$('[data-fake="save-button"]')).click();
-    await expect.poll(() => foldersRowPosition(s), { timeout: 10_000 }).toBe('ok');
+    await expectFoldersRowOnTop(s, 'save-dialog-watch-no-folders');
     await clickUi(s, { host: 'dialog-row', sel: 'button', text: 'New folder' });
     await typeInto(s, await ui(s, { host: 'dialog-footer', sel: 'input[aria-label="Folder name"]' }), 'Biology class');
     await clickUi(s, { host: 'dialog-footer', sel: 'button[type="submit"]' });

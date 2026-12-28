@@ -23,5 +23,7 @@ export async function startApp(adapters: Adapter[]) {
   onRouteChange((route) => {
     for (const { update } of updates) update(route);
   });
+  // Marks the page as handled (the e2e tests wait for it before interacting).
+  document.documentElement.setAttribute('data-btyp-ready', '');
   log.debug('started', adapters.map((a) => a.name));
 }
