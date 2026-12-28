@@ -10,6 +10,20 @@ import { clickEl, clickUi, folderByName, queryUi, reset, typeInto, ui, waitForSt
 
 const video = VIDEOS[0]!;
 
+/**
+ * Where our "Folders" row sits in the open Save dialog: 'ok' when it's above every YouTube
+ * playlist row, i.e. people see it (and its "New folder" button) without scrolling.
+ */
+function foldersRowPosition(s: Session) {
+  return s.browser.execute(() => {
+    const host = [...document.querySelectorAll('btyp-host[data-btyp="dialog-row"]')].find((h) => h.shadowRoot?.querySelector('.section-row'));
+    if (!host) return 'no "Folders" row';
+    const top = host.getBoundingClientRect().top;
+    const above = [...document.querySelectorAll('yt-list-item-view-model[data-fake="row"]')].filter((r) => r.getBoundingClientRect().top < top);
+    return above.length ? `${above.length} playlist rows above it` : 'ok';
+  });
+}
+
 describe.each(selectedBrowsers())('%s', (kind) => {
   let s: Session;
 
@@ -68,8 +82,11 @@ describe.each(selectedBrowsers())('%s', (kind) => {
     await (await s.browser.$('[data-fake="save-to-playlist"]')).click();
     await s.browser.$('yt-list-item-view-model[data-fake-pl="WL"]').waitForExist();
 
-    // Our footer is in the dialog; create "Science" and save the video into it.
-    await clickUi(s, { host: 'dialog-footer', sel: 'button', text: 'New folder' });
+    // No folders yet: the "Folders" row with "New folder" is the first row of the dialog.
+    await expect.poll(() => foldersRowPosition(s)).toBe('ok');
+    await s.shot('save-dialog-no-folders');
+    // Create "Science" from it and save the video into it.
+    await clickUi(s, { host: 'dialog-row', sel: 'button', text: 'New folder' });
     const input = await ui(s, { host: 'dialog-footer', sel: 'input[aria-label="Folder name"]' });
     await typeInto(s, input, 'Science');
     await clickUi(s, { host: 'dialog-footer', sel: 'button[type="submit"]' });
@@ -95,13 +112,43 @@ describe.each(selectedBrowsers())('%s', (kind) => {
   });
 
   it('save dialog from the watch page uses the watch page video', async () => {
-    await s.setStorage({}); // nothing seeded: folders section absent, footer present
+    await s.setStorage({}); // no folders: the "Folders" row still offers "New folder"
     await s.open(`/watch?v=${VIDEOS[1]!.id}`);
     await (await s.browser.$('[data-fake="save-button"]')).click();
-    await clickUi(s, { host: 'dialog-footer', sel: 'button', text: 'New folder' });
+    await expect.poll(() => foldersRowPosition(s)).toBe('ok');
+    await clickUi(s, { host: 'dialog-row', sel: 'button', text: 'New folder' });
     await typeInto(s, await ui(s, { host: 'dialog-footer', sel: 'input[aria-label="Folder name"]' }), 'Biology class');
     await clickUi(s, { host: 'dialog-footer', sel: 'button[type="submit"]' });
     await waitForStorage(s, (st) => !!folderByName(st, 'Biology class')?.videos.some((v) => v.videoId === VIDEOS[1]!.id), 'watch-page video saved');
+  });
+
+  it("playlists page: \"Add to folder…\" in YouTube's own ⋮ menu of a playlist", async () => {
+    await s.open('/feed/playlists');
+    await expect.poll(() => s.browser.execute(() => document.querySelectorAll('[data-btyp-tile]').length)).toBeGreaterThanOrEqual(3);
+    const menuOf = (id: string) => s.browser.$(`[data-btyp-tile]:has(a[href*="${id}"]) [data-fake="pl-menu"]`);
+
+    await clickEl(s, await menuOf('PLe2eBiology'));
+    const item = await ui(s, { host: 'playlist-menu-item', sel: 'button[role="menuitem"]', text: 'Add to folder…' });
+    await s.shot('playlist-menu');
+    await clickEl(s, item);
+    // YouTube's menu closes (our row with it) and the folder picker opens.
+    await expect.poll(() => s.browser.execute(() => !document.querySelector('ytd-popup-container yt-list-view-model'))).toBe(true);
+    expect(await s.browser.execute(() => document.querySelectorAll('btyp-host[data-btyp="playlist-menu-item"]').length)).toBe(0);
+
+    // No folders yet: create one from the picker, then move the playlist into it.
+    await clickUi(s, { host: 'overlay', sel: 'button', text: 'New folder' });
+    await typeInto(s, await ui(s, { host: 'overlay', sel: '#btyp-name' }), 'Biology');
+    await clickUi(s, { host: 'overlay', sel: 'button[type="submit"]', text: 'Create' });
+    await clickUi(s, { host: 'overlay', sel: 'button[type="submit"]', text: 'Move' });
+    await waitForStorage(s, (st) => !!folderByName(st, 'Biology')?.playlistIds.includes('PLe2eBiology'), 'Biology playlist in the Biology folder');
+    // Foldered playlists leave the grid (default setting).
+    await expect.poll(() => s.browser.execute(() => !!document.querySelector('[data-btyp-tile]:has(a[href*="PLe2eBiology"])')?.hasAttribute('data-btyp-hidden'))).toBe(true);
+
+    // Another tile's menu gets the row too, and Escape takes it away with the menu.
+    await clickEl(s, await menuOf('PLe2ePhysics'));
+    await ui(s, { host: 'playlist-menu-item', sel: 'button', text: 'Add to folder…' });
+    await s.browser.keys('Escape');
+    await expect.poll(() => s.browser.execute(() => document.querySelectorAll('btyp-host[data-btyp="playlist-menu-item"]').length)).toBe(0);
   });
 
   it('follows the dark theme', async () => {

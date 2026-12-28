@@ -76,6 +76,24 @@ async function openSaveDialog(s: Session) {
   throw new Error(`[${s.kind}] could not find YouTube's Save button on the watch page (markup or labels changed?)`);
 }
 
+/**
+ * Where our "Folders" row sits in the open Save dialog: 'ok' when it's visible inside the
+ * dialog's scrolling list and above every YouTube playlist row (no scrolling needed).
+ */
+function foldersRowPosition(s: Session) {
+  return s.browser.execute(() => {
+    const host = [...document.querySelectorAll('btyp-host[data-btyp="dialog-row"]')].find((h) => h.shadowRoot?.querySelector('.section-row'));
+    if (!host) return 'no "Folders" row';
+    const r = host.getBoundingClientRect();
+    const list = host.parentElement!;
+    const box = list.getBoundingClientRect();
+    if (r.height === 0 || r.top < box.top - 1 || r.bottom > box.bottom + 1) return 'not visible in the list';
+    const rows = [...list.children].filter((c) => c !== host && c.tagName !== 'BTYP-HOST' && (c as HTMLElement).getClientRects().length);
+    const above = rows.filter((c) => c.getBoundingClientRect().top < r.top);
+    return above.length ? `${above.length} playlist rows above it` : 'ok';
+  });
+}
+
 describe.each(selectedBrowsers())('%s (live)', (kind) => {
   let s: Session;
   let folderId = '';
@@ -97,6 +115,40 @@ describe.each(selectedBrowsers())('%s (live)', (kind) => {
     const errors = s?.logs.filter((l) => l.level === 'error') ?? [];
     if (errors.length) console.warn(`[${kind}] extension errors in console:\n${errors.map((e) => e.text).join('\n')}`);
     await s?.close();
+  });
+
+  it('save dialog with no folders yet: "Folders" row with "New folder" on top', async () => {
+    await s.open(`/watch?v=${VIDEO.id}`);
+    await s.browser.$('ytd-watch-metadata').waitForExist({ timeout: 20_000 });
+    await openSaveDialog(s);
+    await ui(s, { host: 'dialog-row', sel: 'button', text: 'New folder' }, 15_000);
+    await expect.poll(() => foldersRowPosition(s)).toBe('ok');
+    await s.shot('live-save-dialog-no-folders');
+    await s.browser.keys('Escape');
+  });
+
+  it("playlists page: \"Add to folder…\" in YouTube's own ⋮ menu of a playlist", async () => {
+    await s.open('/feed/playlists');
+    await expect.poll(() => s.browser.execute(() => document.querySelectorAll('[data-btyp-tile]').length), { timeout: 20_000 }).toBeGreaterThanOrEqual(1);
+    // YouTube's ⋮ button: the tile's last button that isn't ours or inside a link.
+    const menuButton = await s.browser.execute(() => {
+      const tile = document.querySelector('[data-btyp-tile]')!;
+      const buttons = [...tile.querySelectorAll('button')].filter((b) => !b.closest('btyp-host, a'));
+      return buttons[buttons.length - 1] ?? null;
+    });
+    expect(menuButton, "no ⋮ button in YouTube's playlist tile").not.toBeNull();
+    await clickEl(s, await s.browser.$(menuButton as unknown as WebdriverIO.Element));
+    const item = await ui(s, { host: 'playlist-menu-item', sel: 'button[role="menuitem"]', text: 'Add to folder…' }, 10_000);
+    await s.shot('live-playlist-menu');
+    await clickEl(s, item);
+    // YouTube's menu closes and our folder picker opens; cancel it (nothing changes).
+    await ui(s, { host: 'overlay', sel: 'button[type="submit"]', text: 'Move' });
+    await expect
+      .poll(() => s.browser.execute(() => [...document.querySelectorAll('ytd-popup-container tp-yt-iron-dropdown')].some((d) => (d as HTMLElement).getClientRects().length > 0)))
+      .toBe(false);
+    await s.shot('live-playlist-menu-picker');
+    await clickUi(s, { host: 'overlay', sel: 'button', text: 'Cancel' });
+    expect(await s.browser.execute(() => document.querySelectorAll('btyp-host[data-btyp="playlist-menu-item"]').length)).toBe(0);
   });
 
   it('playlists page: shelf and tile buttons on the real grid; create a folder', async () => {
@@ -125,7 +177,7 @@ describe.each(selectedBrowsers())('%s (live)', (kind) => {
 
     // Our rows are inside YouTube's dialog: the adapter recognized the current markup.
     const cb = await ui(s, { host: 'dialog-row', sel: `button[role="checkbox"][aria-label="Save video directly in ${FOLDER}"]` }, 15_000);
-    await ui(s, { host: 'dialog-footer', sel: 'button', text: 'New folder' });
+    await ui(s, { host: 'dialog-row', sel: 'button', text: 'New folder' });
     await s.shot('live-save-dialog');
     expect(await cb.getAttribute('aria-checked')).toBe('false');
 

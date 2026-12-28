@@ -81,6 +81,13 @@ export const PLAYLIST_TILE_TITLE = [
 ];
 export const PLAYLIST_TILE_COUNT = ['.yt-badge-shape__text', '.badge-shape-wiz__text', 'ytd-thumbnail-overlay-side-panel-renderer', '#video-count-text'];
 
+/** The list inside YouTube's ⋮ (three-dot) menu popup: new sheet menus, then the legacy one. */
+export const POPUP_MENU_LIST = [
+  'ytd-popup-container yt-sheet-view-model yt-list-view-model[role="menu"]',
+  'ytd-popup-container yt-list-view-model[role="menu"]',
+  'ytd-popup-container ytd-menu-popup-renderer tp-yt-paper-listbox',
+];
+
 /** First element matching any selector in `list`. */
 export function q<E extends Element = HTMLElement>(root: ParentNode, list: string | string[]): E | null {
   for (const sel of Array.isArray(list) ? list : [list]) {

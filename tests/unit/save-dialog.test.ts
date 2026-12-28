@@ -118,8 +118,8 @@ describe('computeLayout', () => {
     expect(describeLayout(l)).toContain('H:food:0:open');
   });
 
-  it('leaves the list alone when there are no folders', () => {
-    const l = computeLayout({ rows: rows(), tree: { folders: {}, rootFolderIds: [] }, collapsed: {}, unsortedPosition: 'bottom', videoId: undefined });
-    expect(describeLayout(l)).toEqual(['R:WL:0', 'R:PLphys:0', 'R:PLbio:0', 'R:PLcook:0']);
+  it('with no folders: the "Folders" row (with "New folder") on top, the list otherwise untouched', () => {
+    const l = computeLayout({ rows: rows(), tree: { folders: {}, rootFolderIds: [] }, collapsed: {}, unsortedPosition: 'bottom', videoId: undefined, sectionCollapsed: true });
+    expect(describeLayout(l)).toEqual(['F:open', 'R:WL:0', 'R:PLphys:0', 'R:PLbio:0', 'R:PLcook:0']);
   });
 });

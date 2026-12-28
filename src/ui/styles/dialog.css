@@ -85,9 +85,26 @@
   text-transform: uppercase;
   color: var(--b-text-2);
 }
+/* New-folder form: opens right below the "Folders" row. */
 .footer {
-  padding: 8px 12px 4px;
-  border-top: 1px solid var(--b-outline);
+  padding: 0 12px 8px;
+  border-bottom: 1px solid var(--b-outline);
+}
+.section-row.empty {
+  cursor: default;
+}
+.section-row.empty .name {
+  flex: none;
+}
+.section-row .hint {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--b-text-2);
 }
 .new-form {
   display: flex;

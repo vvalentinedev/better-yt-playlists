@@ -1,7 +1,8 @@
 /**
  * "Save video to…" dialog (PLAN.md §4.1). YouTube's own playlist rows are kept (their
  * checkboxes still do the real saving); we only reorder them with CSS `order`, hide rows of
- * collapsed folders, and add folder header rows plus a "New folder" footer as siblings.
+ * collapsed folders, and add a "Folders" row (with "New folder"), folder header rows and the
+ * new-folder form as siblings.
  */
 import { h } from 'preact';
 import type { Folder, FolderId } from '../../core/model';
@@ -126,6 +127,7 @@ export class SaveDialogAdapter implements Adapter {
     const rowEls = new Set(found.rows.map((r) => r.el));
     const anyFolderExpanded = layout.entries.some((e) => e.kind === 'header' && e.expanded);
     let order = 0;
+    let formOrder = 0;
     const usedHeaders = new Set<string>();
     for (const entry of layout.entries) {
       order += 10;
@@ -147,9 +149,11 @@ export class SaveDialogAdapter implements Adapter {
             anyFolderExpanded,
             onToggle: (expand: boolean) => store.setFoldersSectionCollapsed(!expand),
             onSetAll: (expand: boolean) => store.setCollapsedMany(Object.keys(state.tree.folders), !expand),
+            onNewFolder: () => this.requestNewFolder(state.ui.lastParentId ?? null),
           }),
         );
         this.placeHost(m, container, order);
+        formOrder = order + 5; // the new-folder form opens right below this row
       } else {
         const key = `folder:${entry.folderId}`;
         usedHeaders.add(key);
@@ -183,7 +187,7 @@ export class SaveDialogAdapter implements Adapter {
         this.headers.delete(key);
       }
     }
-    // Footer.
+    // New-folder form (renders nothing until requested).
     if (!this.footer) this.footer = createShadowHost('dialog-footer', dialogCss);
     stopBubbling(this.footer.host);
     this.footer.render(
@@ -193,11 +197,12 @@ export class SaveDialogAdapter implements Adapter {
         onCreated: (f: Folder, save: boolean) => {
           if (save) this.toggleVideo(f, true);
           else toast(`Created “${f.name}”`);
+          store.setFoldersSectionCollapsed(false);
           store.setCollapsed(f.id, false);
         },
       }),
     );
-    this.placeHost(this.footer, container, 99_000);
+    this.placeHost(this.footer, container, formOrder || 99_000);
   }
 
   private header(key: string): Mounted {
@@ -273,7 +278,7 @@ export class SaveDialogAdapter implements Adapter {
     }
   }
 
-  private requestNewFolder(parentId: FolderId) {
+  private requestNewFolder(parentId: FolderId | null) {
     this.footerRequest = { parentId, nonce: Date.now() };
     this.trySync();
   }

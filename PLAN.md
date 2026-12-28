@@ -386,7 +386,7 @@ Each phase ends with something usable that has been tested in **both** browsers.
 - [x] Fill the playlist index from the native grid.
 - [x] Folders shelf (top-level folders) with mosaic tiles and item counts, "New folder" tile, create-folder modal.
 - [x] Hide foldered playlists in the native grid (setting).
-- [x] "Move to folder" on each playlist tile (a hover chip rather than an item in YouTube's own ⋮ menu, which is too fragile to inject into).
+- [x] "Move to folder" on each playlist tile: a hover chip on the thumbnail, and "Add to folder…" / "Move to folder…" in YouTube's own ⋮ menu of the tile (where most people look). The menu row is a sibling inserted after YouTube's menu list, never inside it, and is removed on the next click, Escape or menu close (`adapters/playlist-menu.ts`).
 
 ### Phase 4: Folder view and editing (Flow 3)
 - [x] Hash route `#btyp-folder=<id>`. Native grid hidden/restored correctly when navigating away.

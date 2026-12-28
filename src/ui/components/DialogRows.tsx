@@ -124,13 +124,38 @@ export interface SectionRowProps {
   anyFolderExpanded: boolean;
   onToggle: (expanded: boolean) => void;
   onSetAll: (expand: boolean) => void;
+  onNewFolder: () => void;
 }
 
 /**
- * "Folders" row: folds the whole folder tree into this one line, so a long list of folders
- * doesn't push the regular playlists out of reach. While open, it also offers collapse/expand all.
+ * "Folders" row, always at the top of the folder section (and of the dialog when there are no
+ * folders yet). It folds the whole folder tree into this one line, so a long list of folders
+ * doesn't push the regular playlists out of reach; while open it offers collapse/expand all.
+ * Its "New folder" button opens the inline form right below it.
  */
 export function FoldersSectionRow(p: SectionRowProps) {
+  const newFolder = (
+    <button
+      type="button"
+      class="btn text small has-icon"
+      onClick={(e) => {
+        e.stopPropagation();
+        p.onNewFolder();
+      }}
+    >
+      <Icon name="newFolder" size={18} />
+      New folder
+    </button>
+  );
+  if (!p.folderCount) {
+    return (
+      <div class="row section-row empty">
+        <span class="name">Folders</span>
+        <span class="hint">Group your playlists</span>
+        {newFolder}
+      </div>
+    );
+  }
   return (
     <div
       class="row section-row"
@@ -165,6 +190,7 @@ export function FoldersSectionRow(p: SectionRowProps) {
           {p.anyFolderExpanded ? 'Collapse all' : 'Expand all'}
         </button>
       )}
+      {newFolder}
     </div>
   );
 }
@@ -174,10 +200,9 @@ export interface FooterRequest {
   nonce: number;
 }
 
-/** "New folder" button + inline form at the bottom of the dialog. */
+/** Inline "New folder" form, shown below the "Folders" row when asked for (`request`). */
 export function DialogFooter({ videoId, request, onCreated }: { videoId: string | undefined; request: FooterRequest | null; onCreated: (f: Folder, saved: boolean) => void }) {
   const tree = useAppState((s) => s.tree);
-  const lastParent = useAppState((s) => s.ui.lastParentId);
   const [open, setOpen] = useState(false);
   const [name, setName] = useState('');
   const [color, setColor] = useState<string>(DEFAULT_FOLDER_COLOR);
@@ -211,16 +236,7 @@ export function DialogFooter({ videoId, request, onCreated }: { videoId: string 
     }
   };
 
-  if (!open) {
-    return (
-      <div class="footer">
-        <button type="button" class="btn text has-icon" onClick={() => start(lastParent)}>
-          <Icon name="newFolder" size={20} />
-          New folder
-        </button>
-      </div>
-    );
-  }
+  if (!open) return null;
   const rows = T.flatten(tree);
   return (
     <form

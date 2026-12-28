@@ -247,7 +247,11 @@ export function computeLayout(opts: {
   };
 
   const unsorted = () => rows.filter((r) => !placed.has(r));
-  if (!tree.rootFolderIds.length) return { entries: rows.map((row) => ({ kind: 'row', row, depth: 0 })), hidden: [] };
+  // No folders yet: the "Folders" row still goes first, so "New folder" is the first thing
+  // people see; YouTube's rows keep their own order.
+  if (!tree.rootFolderIds.length) {
+    return { entries: [{ kind: 'section', expanded: true }, ...rows.map((row): LayoutEntry => ({ kind: 'row', row, depth: 0 }))], hidden: [] };
+  }
 
   // Pre-mark placement so "unsorted" is known before walking when it goes first.
   const folderIndex = T.playlistFolderIndex(tree);

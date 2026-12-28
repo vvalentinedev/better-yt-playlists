@@ -51,13 +51,35 @@ export async function ui(s: Session, f: Find, timeout = 8000): Promise<Webdriver
  * Click like a user: pointer actions at the element's center. WebDriver's element click
  * runs interactability checks that chromedriver can't do for elements in shadow roots nested
  * in YouTube's own components ("getComputedStyle … not of type 'Element'").
+ *
+ * Pages keep shifting while they load (YouTube's lazy content, our shelf mounting above the
+ * grid), so the point is measured until it is stable AND actually lands on the element;
+ * otherwise the click hits whatever moved under it (e.g. a thumbnail link).
  */
 export async function clickEl(s: Session, el: WebdriverIO.Element) {
-  const p = await s.browser.execute((e: HTMLElement) => {
-    e.scrollIntoView({ block: 'center', inline: 'center' });
-    const r = e.getBoundingClientRect();
-    return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) };
-  }, el as unknown as HTMLElement);
+  const measure = (scroll: boolean) =>
+    s.browser.execute(
+      (e: HTMLElement, doScroll: boolean) => {
+        if (doScroll) e.scrollIntoView({ block: 'center', inline: 'center' });
+        const r = e.getBoundingClientRect();
+        const x = Math.round(r.left + r.width / 2);
+        const y = Math.round(r.top + r.height / 2);
+        // Hit-test in the element's own tree (document or shadow root) so our UI counts too.
+        const root = e.getRootNode() as Document | ShadowRoot;
+        const at = root.elementFromPoint(x, y);
+        return { x, y, hit: !!at && (at === e || e.contains(at)) };
+      },
+      el as unknown as HTMLElement,
+      scroll,
+    );
+  let p = await measure(true);
+  for (let i = 0; i < 20; i++) {
+    await s.browser.pause(100);
+    const q = await measure(!p.hit);
+    const stable = q.x === p.x && q.y === p.y;
+    p = q;
+    if (stable && q.hit) break;
+  }
   await s.browser.action('pointer').move({ x: p.x, y: p.y, origin: 'viewport' }).down().up().perform();
 }
 

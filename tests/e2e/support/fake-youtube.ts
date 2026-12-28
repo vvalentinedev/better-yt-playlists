@@ -57,8 +57,11 @@ function playlistTile(p: FakePlaylist, i: number) {
   return `<ytd-rich-item-renderer><yt-lockup-view-model>
   <a class="fake-thumb" href="/watch?v=${first}&amp;list=${p.id}"><img src="https://i.ytimg.com/vi/${first}/hqdefault.jpg" alt="">
     <badge-shape><div class="yt-badge-shape__text">${3 + i} videos</div></badge-shape></a>
-  <h3 class="yt-lockup-metadata-view-model__title"><a href="/watch?v=${first}&amp;list=${p.id}">${esc(p.title)}</a></h3>
-  <a class="fake-channel" href="/playlist?list=${p.id}">View full playlist</a>
+  <div class="fake-meta">
+    <h3 class="yt-lockup-metadata-view-model__title"><a href="/watch?v=${first}&amp;list=${p.id}">${esc(p.title)}</a></h3>
+    <a class="fake-channel" href="/playlist?list=${p.id}">View full playlist</a>
+    <button class="fake-menu-btn" aria-label="More actions" data-fake="pl-menu">⋮</button>
+  </div>
 </yt-lockup-view-model></ytd-rich-item-renderer>`;
 }
 
@@ -104,6 +107,7 @@ yt-sheet-view-model { display:block; width:360px; max-height:70vh; overflow:auto
 yt-panel-header-view-model { display:flex; align-items:center; justify-content:space-between; padding:8px 16px; font-size:16px; }
 yt-panel-header-view-model button { border:0; background:none; color:inherit; cursor:pointer; font-size:18px; }
 yt-list-view-model { display:flex; flex-direction:column; }
+yt-list-item-view-model button[role="menuitem"] { border:0; background:none; color:inherit; font:inherit; padding:0; cursor:pointer; }
 yt-list-item-view-model { display:flex; gap:12px; align-items:center; padding:8px 16px; cursor:pointer; font-size:14px; }
 yt-list-item-view-model:hover { background:var(--yt-spec-10-percent-layer); }
 yt-list-item-view-model[aria-pressed]::before { content:''; width:18px; height:18px; border:2px solid currentColor; border-radius:2px; flex:none; }
@@ -131,6 +135,16 @@ const PAGE_SCRIPT = `(() => {
           '<yt-list-item-view-model role="menuitem" data-fake="' + (t === 'Save to playlist' ? 'save-to-playlist' : 'noop') + '">'
           + '<span class="yt-list-item-view-model__title">' + t + '</span></yt-list-item-view-model>').join('')
       + '</yt-list-view-model></yt-sheet-view-model></tp-yt-iron-dropdown>';
+  }
+
+  // A playlist tile's ⋮ menu, shaped like the real one (2026-12): sheet > list[role=menu] >
+  // yt-list-item-view-model[role=presentation] > button[role=menuitem].
+  function showPlaylistMenu() {
+    popup.innerHTML = '<tp-yt-iron-dropdown><yt-sheet-view-model><yt-contextual-sheet-layout><div class="ytContextualSheetLayoutContentContainer">'
+      + '<yt-list-view-model role="menu">'
+      + ['Add to queue', 'Share'].map((t) => '<yt-list-item-view-model role="presentation"><button role="menuitem" data-fake="noop">'
+          + '<span class="yt-list-item-view-model__title">' + t + '</span></button></yt-list-item-view-model>').join('')
+      + '</yt-list-view-model></div></yt-contextual-sheet-layout></yt-sheet-view-model></tp-yt-iron-dropdown>';
   }
 
   async function showSave() {
@@ -168,6 +182,7 @@ const PAGE_SCRIPT = `(() => {
     const act = t.dataset.fake;
     if (act === 'menu') { videoId = t.closest('[data-video-id]').dataset.videoId; showMenu(); }
     else if (act === 'save-to-playlist') showSave();
+    else if (act === 'pl-menu') showPlaylistMenu();
     else if (act === 'save-button') { videoId = new URLSearchParams(location.search).get('v'); showSave(); }
     else if (act === 'row') toggleRow(t);
     else if (act === 'close' || act === 'noop') close();

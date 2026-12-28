@@ -8,6 +8,11 @@ section into the new version; the text becomes the store release notes and the G
 
 ## [Unreleased]
 
+- The Save dialog always starts with a "Folders" row with a **New folder** button, also before
+  you have any folders. It used to sit at the very bottom of the playlist list, out of sight.
+- Playlists page: **Add to folder…** (or **Move to folder…**) in YouTube's own ⋮ menu of each
+  playlist, next to the existing chip on the thumbnail.
+
 ## [0.1.0] - 2026-12-24
 
 First public release (Firefox Add-ons).
