@@ -11,9 +11,14 @@ export const CACHE_DIR = resolve(ROOT, '.e2e/cache');
 export const PROFILE_DIR = (kind: BrowserKind) => resolve(ROOT, '.e2e/profiles', kind);
 export const RESULTS_DIR = resolve(ROOT, 'test-results/e2e');
 
+/**
+ * The build under test: our own .output by default. Override to test a specific artifact, e.g.
+ * the exact file uploaded to a store: E2E_EXTENSION_FIREFOX=path/to/addon.xpi (a folder or an
+ * .xpi/.zip), E2E_EXTENSION_CHROME=path/to/unpacked-folder (Chrome loads folders only).
+ */
 export const EXTENSION_DIR: Record<BrowserKind, string> = {
-  chrome: resolve(ROOT, '.output/chrome-mv3'),
-  firefox: resolve(ROOT, '.output/firefox-mv3'),
+  chrome: resolve(ROOT, process.env.E2E_EXTENSION_CHROME || '.output/chrome-mv3'),
+  firefox: resolve(ROOT, process.env.E2E_EXTENSION_FIREFOX || '.output/firefox-mv3'),
 };
 
 /** Must match browser_specific_settings.gecko.id in wxt.config.ts. */

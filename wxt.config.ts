@@ -30,8 +30,9 @@ export default defineConfig({
       : { minimum_chrome_version: '111' }),
   }),
   zip: {
-    // AMO sources zip: never ship test screenshots (real account pages) or the signed-in test profiles.
-    excludeSources: ['test-results/**', '.e2e/**'],
+    // AMO sources zip: never ship test screenshots (real account pages), the signed-in test
+    // profiles, or store API keys.
+    excludeSources: ['test-results/**', '.e2e/**', '.env.submit', '.env*.local'],
   },
   vite: () => ({
     oxc: { jsx: { runtime: 'automatic', importSource: 'preact' } },

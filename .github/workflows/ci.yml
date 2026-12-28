@@ -1,0 +1,41 @@
+# Every push and pull request: typecheck, unit tests, both builds, and the fake-YouTube e2e suite
+# in Chrome for Testing and Firefox (headless). The live suite needs a signed-in Google test
+# account, so it only runs on a maintainer's machine (npm run e2e:live).
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # The e2e browsers (~850 MB) are downloaded on first use; a new key each week picks up
+      # new stable releases.
+      - id: week
+        run: echo "week=$(date +%G-%V)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: .e2e/cache
+          key: e2e-browsers-${{ runner.os }}-${{ steps.week.outputs.week }}
+          restore-keys: e2e-browsers-${{ runner.os }}-
+      - run: npm run verify
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-screenshots
+          path: test-results/e2e
+          retention-days: 7

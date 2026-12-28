@@ -20,6 +20,15 @@ When the live suite says the profile is not signed in, ask the user to run
 `! npm run e2e:login -- chrome` (or `firefox`) and sign in to the TEST account. Never ask for
 or handle the account's password.
 
+## Changelog and releases
+
+- Every user-visible change adds a line under `## [Unreleased]` in `CHANGELOG.md` (it becomes the
+  store release notes).
+- Releasing is in `RELEASING.md`: `npm run release -- <bump>` commits and tags locally; pushing
+  the tag publishes to the stores. Never push a tag or run the Release workflow without asking.
+- Never ask for, print or commit store API keys; they live in GitHub's `stores` environment or
+  in `.env.submit` (gitignored).
+
 ## E2E harness facts (non-obvious)
 
 - WebdriverIO, not Playwright: Playwright can't load extensions in Firefox.
@@ -34,5 +43,7 @@ or handle the account's password.
   strips `hl` with replaceState, dropping our `#btyp-folder=` hash with it: never add `hl` to
   live URLs. YouTube's own controls are matched by label lists (`SAVE_LABELS` in
   `tests/e2e/live/youtube.e2e.ts`); video titles may be shown translated.
+- `E2E_EXTENSION_FIREFOX` / `E2E_EXTENSION_CHROME` load another build (a folder, or an .xpi/.zip
+  for Firefox): the Release workflow uses them to test the exact store zips.
 - Click with `clickEl`/`clickUi` and type with `typeInto` (pointer and keyboard actions).
   WebDriver's element click/setValue fails in Chrome on our UI inside YouTube's components.

@@ -181,3 +181,6 @@ npm run zip:firefox    # addons.mozilla.org zip, plus the sources zip reviewers 
 ```
 
 Both write to `.output/`.
+
+Releases are published from GitHub Actions when a version tag is pushed: see
+[RELEASING.md](RELEASING.md). `npm run release -- patch|minor|major` cuts one.

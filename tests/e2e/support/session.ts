@@ -74,6 +74,8 @@ export async function startSession(kind: BrowserKind, opts: SessionOptions = {})
               '--no-first-run',
               '--no-default-browser-check',
               '--lang=en-US',
+              // Linux CI runners (Ubuntu 24.04+) block the user namespaces Chrome's sandbox needs.
+              ...(process.env.CI ? ['--no-sandbox', '--disable-dev-shm-usage'] : []),
               ...(profileDir ? [`--user-data-dir=${profileDir}`] : []),
             ],
           },
@@ -99,7 +101,10 @@ export async function startSession(kind: BrowserKind, opts: SessionOptions = {})
     await browser.setWindowSize(WIDTH, HEIGHT).catch(() => {});
     let extBase: string;
     if (kind === 'firefox') {
-      await browser.webExtensionInstall({ extensionData: { type: 'path', path: extDir } });
+      const archive = /\.(xpi|zip)$/i.test(extDir);
+      await browser.webExtensionInstall({
+        extensionData: archive ? { type: 'archivePath', path: extDir } : { type: 'path', path: extDir },
+      });
       extBase = `moz-extension://${FIREFOX_ADDON_UUID}`;
     } else {
       extBase = `chrome-extension://${await chromeExtensionId(browser, extDir)}`;

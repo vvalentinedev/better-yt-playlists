@@ -1,0 +1,115 @@
+# Pushing a version tag (made by `npm run release`) publishes that version:
+#   1. checks the tag matches package.json and has a CHANGELOG section,
+#   2. builds the store zips and runs the fake-YouTube e2e suite against those exact zips,
+#   3. uploads to Firefox Add-ons (with the sources zip, release notes and reviewer build notes),
+#      and to the Chrome Web Store once its secrets are set,
+#   4. creates a GitHub release with the zips attached.
+# Store API keys live in the repository's Actions secrets (see RELEASING.md), never in the repo.
+name: Release
+
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Build, test and check store credentials without uploading anything
+        type: boolean
+        default: true
+
+permissions:
+  contents: write # create the GitHub release
+
+concurrency: release
+
+env:
+  FIREFOX_EXTENSION_ID: '{2d571678-e563-4f90-94be-d465562d1a4a}'
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: stores
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Version and changelog
+        id: meta
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$VERSION" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match package.json version $VERSION"; exit 1
+          fi
+          node scripts/release-notes.ts "$VERSION" > release-notes.md
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - run: npm ci
+      - run: npm run typecheck && npm test
+
+      - name: Build the store zips
+        run: npm run zip && npm run zip:firefox
+
+      - id: week
+        run: echo "week=$(date +%G-%V)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: .e2e/cache
+          key: e2e-browsers-${{ runner.os }}-${{ steps.week.outputs.week }}
+          restore-keys: e2e-browsers-${{ runner.os }}-
+      - name: E2E against the exact zips being published
+        run: |
+          V=${{ steps.meta.outputs.version }}
+          rm -rf .output/chrome-zip && unzip -q ".output/better-yt-playlists-$V-chrome.zip" -d .output/chrome-zip
+          E2E_EXTENSION_CHROME=.output/chrome-zip \
+          E2E_EXTENSION_FIREFOX=".output/better-yt-playlists-$V-firefox.zip" \
+            npx vitest run -c vitest.e2e.config.ts --project "fixture-*"
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-screenshots
+          path: test-results/e2e
+          retention-days: 7
+
+      - name: Submit to Firefox Add-ons
+        env:
+          FIREFOX_JWT_ISSUER: ${{ secrets.FIREFOX_JWT_ISSUER }}
+          FIREFOX_JWT_SECRET: ${{ secrets.FIREFOX_JWT_SECRET }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+        run: |
+          V=${{ steps.meta.outputs.version }}
+          node scripts/release-notes.ts "$V" --amo .output/amo-metadata.json
+          npx wxt submit \
+            --firefox-zip ".output/better-yt-playlists-$V-firefox.zip" \
+            --firefox-sources-zip ".output/better-yt-playlists-$V-sources.zip" \
+            --firefox-amo-metadata-file .output/amo-metadata.json \
+            --firefox-extension-id "$FIREFOX_EXTENSION_ID"
+
+      - name: Submit to Chrome Web Store
+        env:
+          CHROME_EXTENSION_ID: ${{ vars.CHROME_EXTENSION_ID }}
+          CHROME_PUBLISHER_ID: ${{ vars.CHROME_PUBLISHER_ID }}
+          CHROME_API_VERSION: v2
+          CHROME_SERVICE_ACCOUNT_CLIENT_EMAIL: ${{ secrets.CHROME_SERVICE_ACCOUNT_CLIENT_EMAIL }}
+          CHROME_SERVICE_ACCOUNT_PRIVATE_KEY: ${{ secrets.CHROME_SERVICE_ACCOUNT_PRIVATE_KEY }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+        run: |
+          if [ -z "$CHROME_EXTENSION_ID" ]; then
+            echo "::notice::Chrome Web Store not set up yet (no CHROME_EXTENSION_ID variable): skipped."; exit 0
+          fi
+          npx wxt submit \
+            --chrome-zip ".output/better-yt-playlists-${{ steps.meta.outputs.version }}-chrome.zip"
+
+      - name: GitHub release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=${{ steps.meta.outputs.version }}
+          gh release create "v$V" --title "v$V" --notes-file release-notes.md \
+            ".output/better-yt-playlists-$V-chrome.zip" \
+            ".output/better-yt-playlists-$V-firefox.zip" \
+            ".output/better-yt-playlists-$V-sources.zip"

@@ -10,3 +10,7 @@ web-ext.config.ts
 .e2e/
 test-results/
 .e2e-spike-*.png
+
+# store API keys for `wxt submit` (never commit)
+.env.submit
+.env*.local
