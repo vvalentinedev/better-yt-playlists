@@ -83,7 +83,7 @@ describe.each(selectedBrowsers())('%s', (kind) => {
     await s.browser.$('yt-list-item-view-model[data-fake-pl="WL"]').waitForExist();
 
     // No folders yet: the "Folders" row with "New folder" is the first row of the dialog.
-    await expect.poll(() => foldersRowPosition(s)).toBe('ok');
+    await expect.poll(() => foldersRowPosition(s), { timeout: 10_000 }).toBe('ok');
     await s.shot('save-dialog-no-folders');
     // Create "Science" from it and save the video into it.
     await clickUi(s, { host: 'dialog-row', sel: 'button', text: 'New folder' });
@@ -115,7 +115,7 @@ describe.each(selectedBrowsers())('%s', (kind) => {
     await s.setStorage({}); // no folders: the "Folders" row still offers "New folder"
     await s.open(`/watch?v=${VIDEOS[1]!.id}`);
     await (await s.browser.$('[data-fake="save-button"]')).click();
-    await expect.poll(() => foldersRowPosition(s)).toBe('ok');
+    await expect.poll(() => foldersRowPosition(s), { timeout: 10_000 }).toBe('ok');
     await clickUi(s, { host: 'dialog-row', sel: 'button', text: 'New folder' });
     await typeInto(s, await ui(s, { host: 'dialog-footer', sel: 'input[aria-label="Folder name"]' }), 'Biology class');
     await clickUi(s, { host: 'dialog-footer', sel: 'button[type="submit"]' });

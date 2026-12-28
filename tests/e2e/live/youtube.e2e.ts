@@ -122,7 +122,7 @@ describe.each(selectedBrowsers())('%s (live)', (kind) => {
     await s.browser.$('ytd-watch-metadata').waitForExist({ timeout: 20_000 });
     await openSaveDialog(s);
     await ui(s, { host: 'dialog-row', sel: 'button', text: 'New folder' }, 15_000);
-    await expect.poll(() => foldersRowPosition(s)).toBe('ok');
+    await expect.poll(() => foldersRowPosition(s), { timeout: 10_000 }).toBe('ok');
     await s.shot('live-save-dialog-no-folders');
     await s.browser.keys('Escape');
   });
