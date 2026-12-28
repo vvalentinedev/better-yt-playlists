@@ -78,8 +78,7 @@ jobs:
 
       - name: Submit to Firefox Add-ons
         env:
-          # FIREFOX_JWT_ISSUE: the name the secret was first created under.
-          FIREFOX_JWT_ISSUER: ${{ secrets.FIREFOX_JWT_ISSUER || secrets.FIREFOX_JWT_ISSUE }}
+          FIREFOX_JWT_ISSUER: ${{ secrets.FIREFOX_JWT_ISSUER }}
           FIREFOX_JWT_SECRET: ${{ secrets.FIREFOX_JWT_SECRET }}
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
         run: |
