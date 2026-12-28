@@ -161,6 +161,11 @@ export async function startSession(kind: BrowserKind, opts: SessionOptions = {})
         inExtension(() =>
           browser.execute(async (json: string) => {
             const api = (globalThis as any).browser ?? (globalThis as any).chrome;
+            // On a fresh profile the options page's store writes the empty initial state when it
+            // loads; writing before that would be overwritten. It's done once btyp:meta exists.
+            for (let i = 0; i < 50 && !(await api.storage.local.get('btyp:meta'))['btyp:meta']; i++) {
+              await new Promise((r) => setTimeout(r, 100));
+            }
             await api.storage.local.set(JSON.parse(json));
           }, JSON.stringify(items)),
         ),

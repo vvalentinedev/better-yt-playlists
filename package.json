@@ -20,7 +20,8 @@
     "e2e:live": "npm run e2e:build && vitest run -c vitest.e2e.config.ts --project \"live-*\"",
     "e2e:login": "node scripts/e2e-login.ts",
     "verify": "npm run typecheck && npm test && npm run e2e",
-    "release": "node scripts/release.ts"
+    "release": "node scripts/release.ts",
+    "screenshots": "npm run e2e:build && node scripts/screenshots.ts"
   },
   "dependencies": {
     "nanoid": "^6.0.2",

@@ -4,20 +4,30 @@ A Chrome and Firefox extension that adds **folders** to YouTube. A folder can ho
 playlists, single videos and other folders (up to 8 levels deep). Everything is stored locally in
 your browser (`browser.storage.local`) and nothing is sent anywhere. 
 
-<img width="716" height="500" alt="better-yt-playlists" src="https://github.com/user-attachments/assets/4ff40f31-c639-46de-aabb-608275757b44" />
+![Folders above YouTube's own playlists](docs/screenshots/1-playlists-page.png)
 
+| Save a video straight into a folder | Inside a folder |
+| --- | --- |
+| ![The folder tree in YouTube's Save dialog](docs/screenshots/2-save-dialog.png) | ![A folder with subfolders and saved videos](docs/screenshots/3-folder-view.png) |
+| **"Add to folder…" in a playlist's ⋮ menu** | **Pick the folder** |
+| ![The playlist menu with Add to folder](docs/screenshots/4-playlist-menu.png) | ![The folder picker](docs/screenshots/5-move-picker.png) |
+
+<sub>The screenshots are taken on a stand-in YouTube page with made-up content (`npm run screenshots`);
+the extension UI in them is the real build.</sub>
 
 See [PLAN.md](PLAN.md) for the architecture and roadmap.
 
 ## Install
 
-The extension isn't in the Chrome Web Store or on addons.mozilla.org yet, so you build it from
-source and load it yourself. This takes about five minutes.
+**Firefox:** install it from [addons.mozilla.org](https://addons.mozilla.org/firefox/addon/better-yt-playlists/).
+
+It isn't in the Chrome Web Store yet, so for Chrome and other Chromium browsers you build it from
+source and load it yourself (this works for Firefox too). It takes about five minutes.
 
 ### 1. Requirements
 
 - [Git](https://git-scm.com/downloads), or download the source as a ZIP from the repository page.
-- [Node.js](https://nodejs.org/) 20 or newer (it includes `npm`). Check with `node --version`.
+- [Node.js](https://nodejs.org/) 24 or newer (it includes `npm`). Check with `node --version`.
 
 ### 2. Download and build
 
@@ -150,6 +160,7 @@ npm run dev:firefox    # Firefox with hot reload
 npm test               # unit tests (Vitest)
 npm run typecheck
 npm run verify         # typecheck + unit + e2e in Chrome and Firefox (run before every commit)
+npm run screenshots    # README/store screenshots → docs/screenshots (add `-- chrome` for Chrome)
 ```
 
 ### End-to-end tests

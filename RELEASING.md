@@ -38,6 +38,10 @@ is uploaded to a store, that number is used up for good: ship a new patch versio
 
 There is no "undo" for a bad release: ship a higher version quickly.
 
+If the release changes how the UI looks, refresh the screenshots: `npm run screenshots` rewrites
+`docs/screenshots/*.png` (1280×800, used by the README). Upload them to the store listings by hand:
+the API doesn't update listing images. On AMO they're under Edit Product Page → Screenshots.
+
 ## Risky changes
 
 - **New permissions or sites** make Chrome disable the extension until each user accepts: avoid.
