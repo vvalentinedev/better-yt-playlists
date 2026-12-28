@@ -13,7 +13,9 @@ function die(msg: string): never {
 function run(cmd: string, args: string[], opts: { quiet?: boolean } = {}): string {
   const r = spawnSync(cmd, args, {
     encoding: 'utf8',
-    shell: process.platform === 'win32', // npm is npm.cmd on Windows
+    // npm is npm.cmd on Windows, which needs a shell; git must not get one (the shell would
+    // split arguments with spaces, like the commit message).
+    shell: process.platform === 'win32' && cmd === 'npm',
     stdio: opts.quiet ? 'pipe' : ['inherit', 'pipe', 'inherit'],
   });
   if (r.status !== 0) die(`\`${cmd} ${args.join(' ')}\` failed${opts.quiet ? `:\n${r.stderr}` : ''}`);
