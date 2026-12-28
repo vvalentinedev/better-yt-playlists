@@ -14,6 +14,23 @@ const video = VIDEOS[0]!;
  * Where our "Folders" row sits in the open Save dialog: 'ok' when it's above every YouTube
  * playlist row, i.e. people see it (and its "New folder" button) without scrolling.
  */
+async function expectFoldersRowOnTop(s: Session, shot: string) {
+  try {
+    await expectFoldersRowOnTop(s, 'save-dialog-watch-no-folders');
+  } catch (e) {
+    // Diagnostics for CI, where this has failed while passing locally.
+    await s.shot(`${shot}-FAILED`);
+    const state = await s.browser.execute(() => ({
+      url: location.href,
+      hosts: [...document.querySelectorAll('btyp-host')].map((h) => h.getAttribute('data-btyp') + (h.closest('ytd-popup-container') ? '@popup' : '')),
+      flexlist: !!document.querySelector('[data-btyp-flexlist]'),
+      popup: [...(document.querySelector('ytd-popup-container')?.querySelectorAll('*') ?? [])].slice(0, 40).map((el) => el.tagName.toLowerCase() + (el.getAttribute('data-fake') ? `[${el.getAttribute('data-fake')}]` : '')).join(' '),
+    }));
+    throw new Error(`${(e as Error).message}\nstate: ${JSON.stringify(state)}\nextension log: ${JSON.stringify(s.logs.slice(-15))}`);
+  }
+  await s.shot(shot);
+}
+
 function foldersRowPosition(s: Session) {
   return s.browser.execute(() => {
     const host = [...document.querySelectorAll('btyp-host[data-btyp="dialog-row"]')].find((h) => h.shadowRoot?.querySelector('.section-row'));
@@ -83,8 +100,7 @@ describe.each(selectedBrowsers())('%s', (kind) => {
     await s.browser.$('yt-list-item-view-model[data-fake-pl="WL"]').waitForExist();
 
     // No folders yet: the "Folders" row with "New folder" is the first row of the dialog.
-    await expect.poll(() => foldersRowPosition(s), { timeout: 10_000 }).toBe('ok');
-    await s.shot('save-dialog-no-folders');
+    await expectFoldersRowOnTop(s, 'save-dialog-no-folders');
     // Create "Science" from it and save the video into it.
     await clickUi(s, { host: 'dialog-row', sel: 'button', text: 'New folder' });
     const input = await ui(s, { host: 'dialog-footer', sel: 'input[aria-label="Folder name"]' });
