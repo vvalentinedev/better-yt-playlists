@@ -8,6 +8,8 @@ section into the new version; the text becomes the store release notes and the G
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-29
+
 - **Automatic backups** (optional, off by default): turn them on in Settings to save a copy of your
   folders in your Downloads folder whenever they change. The files stay on your computer even if
   you uninstall the extension, and **Import backup** restores them. Your browser asks for
