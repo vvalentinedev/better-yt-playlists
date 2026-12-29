@@ -4,10 +4,8 @@ import { allVideoIds } from '../../core/tree';
 import { getStore, useAppState } from '../../ui/app-state';
 import { bootExtPage } from '../../ui/ext-page';
 import { plural } from '../../lib/util';
-
-function Switch({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
-  return <button class="switch" role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)} />;
-}
+import { AutoBackupSetting } from './AutoBackup';
+import { Switch } from './Switch';
 
 function Options() {
   const settings = useAppState((s) => s.settings);
@@ -77,8 +75,9 @@ function Options() {
         <h2>Your data</h2>
         <p class="hint">
           {plural(Object.keys(tree.folders).length, 'folder')} and {plural(allVideoIds(tree).size, 'saved video')}, stored only in this
-          browser. Export a backup now and then: uninstalling the extension deletes its data.
+          browser. Uninstalling the extension deletes them: turn on automatic backups, or export a backup now and then.
         </p>
+        <AutoBackupSetting hasFolders={tree.rootFolderIds.length > 0} />
         <div class="buttons">
           <button class="btn filled" onClick={exportData}>
             Export backup

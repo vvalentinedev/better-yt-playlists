@@ -5,8 +5,8 @@
  * - `profile: true` reuses the signed-in profile from `npm run e2e:login` (live suite).
  * - Otherwise each session starts from a throwaway profile (fixture suite).
  */
-import { mkdirSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { remote } from 'webdriverio';
 import { browserBinary } from './binaries.ts';
 import {
@@ -16,6 +16,7 @@ import {
   FIREFOX_ADDON_UUID,
   PROFILE_DIR,
   RESULTS_DIR,
+  ROOT,
   headed,
   type BrowserKind,
 } from './env.ts';
@@ -48,12 +49,18 @@ export interface SessionOptions {
   profile?: boolean;
   /** Defaults to E2E_HEADED; the live suite always runs headed. */
   headed?: boolean;
+  /**
+   * Save downloads here, with the optional "downloads" permission available without a prompt
+   * (WebDriver can't click browser prompts). Firefox has a pref that grants optional
+   * permissions; Chrome doesn't, so it loads a copy of the build that has it as a required one.
+   */
+  downloadDir?: string;
 }
 
 export async function startSession(kind: BrowserKind, opts: SessionOptions = {}): Promise<Session> {
   const show = opts.headed ?? headed();
   const binary = await browserBinary(kind);
-  const extDir = EXTENSION_DIR[kind];
+  const extDir = kind === 'chrome' && opts.downloadDir ? withDownloadsPermission(EXTENSION_DIR.chrome) : EXTENSION_DIR[kind];
   let profileDir: string | undefined;
   if (opts.profile) {
     profileDir = PROFILE_DIR(kind);
@@ -66,6 +73,7 @@ export async function startSession(kind: BrowserKind, opts: SessionOptions = {})
           browserName: 'chrome',
           'goog:chromeOptions': {
             binary,
+            ...(opts.downloadDir ? { prefs: { 'download.default_directory': opts.downloadDir, 'download.prompt_for_download': false } } : {}),
             args: [
               ...(show ? [] : ['--headless=new']),
               `--load-extension=${extDir}`,
@@ -91,6 +99,13 @@ export async function startSession(kind: BrowserKind, opts: SessionOptions = {})
             prefs: {
               'extensions.webextensions.uuids': JSON.stringify({ [FIREFOX_ADDON_ID]: FIREFOX_ADDON_UUID }),
               'intl.accept_languages': 'en-US',
+              ...(opts.downloadDir
+                ? {
+                    'browser.download.folderList': 2,
+                    'browser.download.dir': opts.downloadDir,
+                    'extensions.webextOptionalPermissionPrompts': false,
+                  }
+                : {}),
             },
           },
         };
@@ -188,6 +203,20 @@ export async function startSession(kind: BrowserKind, opts: SessionOptions = {})
     await browser.deleteSession().catch(() => {});
     throw e;
   }
+}
+
+let chromeCopy: string | undefined;
+/** Copied once per test process: a Chrome that just closed may still hold the copy's files. */
+function withDownloadsPermission(extDir: string): string {
+  if (chromeCopy) return chromeCopy;
+  const copy = resolve(ROOT, '.e2e/chrome-downloads');
+  cpSync(extDir, copy, { recursive: true });
+  const file = join(copy, 'manifest.json');
+  const manifest = JSON.parse(readFileSync(file, 'utf8'));
+  manifest.permissions.push(...manifest.optional_permissions);
+  delete manifest.optional_permissions;
+  writeFileSync(file, JSON.stringify(manifest));
+  return (chromeCopy = copy);
 }
 
 /** The unpacked extension's ID, read from chrome://extensions-internals. */

@@ -8,6 +8,11 @@ section into the new version; the text becomes the store release notes and the G
 
 ## [Unreleased]
 
+- **Automatic backups** (optional, off by default): turn them on in Settings to save a copy of your
+  folders in your Downloads folder whenever they change. The files stay on your computer even if
+  you uninstall the extension, and **Import backup** restores them. Your browser asks for
+  permission to manage downloads only when you turn this on.
+
 ## [0.2.0] - 2026-12-28
 
 - The Save dialog always starts with a "Folders" row with a **New folder** button, also before

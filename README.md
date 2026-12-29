@@ -120,7 +120,9 @@ settings.
 ### Uninstalling
 
 Remove the extension from the browser's extensions page. **This deletes all your folders.** To
-keep them, use **Settings → Export** first, then import the file after reinstalling.
+keep them, use **Settings → Export backup** first, or have **Automatic backups** turned on (check
+the last backup's time, or click **Back up now**). After reinstalling, use **Import backup** with
+the newest file.
 
 ## Using it
 
@@ -134,6 +136,11 @@ keep them, use **Settings → Export** first, then import the file after reinsta
   the video directly into that folder. **+** on a folder row creates a subfolder or a playlist
   inside it, and **New folder** at the bottom creates a folder (and saves the video there).
 - **Toolbar popup:** a quick overview, links to your top-level folders and to Settings.
+- **Automatic backups** (Settings, off by default): saves your folders to
+  `Better YT Playlists/better-yt-playlists-<date>-<id>.json` in your Downloads folder, at most every
+  10 minutes after a change and one file per day (plus an extra one when the data shrank
+  or another program has the file open). Old
+  files are never deleted; remove the ones you don't need.
 - **Settings:** export and import backups, choose whether filed playlists stay visible in
   YouTube's grid, and delete all data.
 

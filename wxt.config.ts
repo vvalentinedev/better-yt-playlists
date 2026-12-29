@@ -9,7 +9,11 @@ export default defineConfig({
     name: '__MSG_extName__',
     description: '__MSG_extDescription__',
     default_locale: 'en',
-    permissions: ['storage'],
+    // Neither shows an install warning. "alarms" times the automatic backups.
+    permissions: ['storage', 'alarms'],
+    // Asked for only when the user turns on automatic backups. Never make it required: Chrome
+    // would disable the extension for every existing user until they accept.
+    optional_permissions: ['downloads'],
     // Same origin as the content scripts; declared so Firefox can re-request it from the popup.
     host_permissions: ['*://www.youtube.com/*'],
     icons: { 16: 'icons/16.png', 32: 'icons/32.png', 48: 'icons/48.png', 128: 'icons/128.png' },

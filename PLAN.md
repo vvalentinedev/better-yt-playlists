@@ -72,7 +72,8 @@ The extension never changes the user's playlists on YouTube's servers. Folders, 
                         └─────────────────────────────────────────────┘
 ```
 
-- **No background script is needed for v1.** Content scripts and extension pages can all reach `storage.local` directly. `storage.onChanged` keeps several open YouTube tabs in sync. We add a background script only if a later feature needs one (context menus, sync).
+- **Background script: automatic backups only** (`entrypoints/background.ts`, `core/auto-backup.ts`). Opt-in; writes JSON files with the optional `downloads` permission, timed with `alarms`.
+- **Nothing else needs a background script.** Content scripts and extension pages can all reach `storage.local` directly. `storage.onChanged` keeps several open YouTube tabs in sync. We add a background script only if a later feature needs one (context menus, sync).
 - **Two content scripts:**
   - **Isolated world (main logic):** safe from page scripts and has the extension APIs.
   - **MAIN world bridge (small):** isolated-world scripts can't read the JS properties YouTube's components hold. Examples: playlist IDs on save-dialog rows, and the ID, title, channel and duration of the video the Save dialog was opened for. The bridge reads those values and passes them over with `window.postMessage`, using a namespaced message type and origin checks. It is declared with `"world": "MAIN"` (Chrome 111+, Firefox 128+).
@@ -287,13 +288,13 @@ One browser profile may switch between Google accounts or brand channels, each w
 | Concern | Handling |
 |---|---|
 | `chrome.*` vs `browser.*` | WXT's `browser` export (promise-based) works in both. |
-| Background script key | Not needed in v1. If added later, WXT emits the right key per browser. |
+| Background script key | WXT emits the right key per browser. Chrome's service worker has no `URL.createObjectURL`, and Firefox refuses to download `data:` URLs, so backups use whichever works. |
 | Firefox add-on ID | `browser_specific_settings.gecko.id` is the UUID `{2d571678-e563-4f90-94be-d465562d1a4a}` (required for `storage` in MV3; permanent once on AMO). `data_collection_permissions: { required: ["none"] }` is declared, as AMO requires for new add-ons. |
 | Firefox host permissions | In Firefox MV3, host permissions can be optional or user-revocable. Detect missing access and show a "Grant access to youtube.com" prompt in the popup. |
 | Minimum versions | Chrome 111+ (`world: "MAIN"`). Firefox 140+ (current ESR, first version with `data_collection_permissions`; `world: "MAIN"` needs 128), Firefox for Android 142+. |
 | Packaging | `wxt zip` and `wxt zip -b firefox`. Firefox also needs a sources zip for AMO review, because the code is bundled. |
 
-**Permissions (minimal):** `"storage"` and host access to `*://www.youtube.com/*` (through content-script `matches`). Nothing else. Thumbnails load from `i.ytimg.com` as plain `<img>` tags in the YouTube page, so they need no extra permission.
+**Permissions (minimal):** `"storage"`, `"alarms"` (no warning), optional `"downloads"` (requested when the user turns on automatic backups) and host access to `*://www.youtube.com/*` (through content-script `matches`). Thumbnails load from `i.ytimg.com` as plain `<img>` tags in the YouTube page, so they need no extra permission.
 
 ---
 
